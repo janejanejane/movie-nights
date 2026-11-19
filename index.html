@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Saturday Movie Nights</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="page-header">
+    <h1>Saturday Movie Nights</h1>
+    <button id="export-btn" type="button">Export JSON</button>
+  </header>
+
+  <main class="layout">
+    <section class="form-panel">
+      <form id="movie-form">
+        <input type="text" id="title" placeholder="Movie title" required>
+        <input type="date" id="date" required>
+        <button type="submit">Add</button>
+      </form>
+    </section>
+
+    <section class="list-panel">
+      <ul id="movie-list"></ul>
+      <p id="empty-msg" class="empty" hidden>No movies yet.</p>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

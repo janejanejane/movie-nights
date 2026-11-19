@@ -1,0 +1,4 @@
+node_modules/
+config.js
+cypress/screenshots/
+cypress/videos/
