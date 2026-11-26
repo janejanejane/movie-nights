@@ -4,8 +4,11 @@ const form = document.getElementById("movie-form");
 const list = document.getElementById("movie-list");
 const emptyMsg = document.getElementById("empty-msg");
 const exportBtn = document.getElementById("export-btn");
+const sortBtn = document.getElementById("sort-btn");
+const sortStatus = document.getElementById("sort-status");
 
 let movies = [];
+let newestFirst = true;
 
 async function fetchMovieInfo(title) {
   const fallback = { title, poster: "", found: false };
@@ -74,15 +77,23 @@ async function backfillPosters() {
 }
 
 function saveMovies() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(movies));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(orderMovies(movies, true)));
+}
+
+function orderMovies(moviesToSort, newestFirstOrder) {
+  return [...moviesToSort].sort((a, b) =>
+    newestFirstOrder ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)
+  );
 }
 
 function render() {
-  movies.sort((a, b) => b.date.localeCompare(a.date));
+  const ordered = orderMovies(movies, newestFirst);
   list.innerHTML = "";
   emptyMsg.hidden = movies.length !== 0;
+  sortBtn.textContent = newestFirst ? "Oldest first" : "Newest first";
+  sortStatus.textContent = newestFirst ? "Showing: Newest first" : "Showing: Oldest first";
 
-  for (const movie of movies) {
+  for (const movie of ordered) {
     const li = document.createElement("li");
     li.className = "movie-item";
 
@@ -142,8 +153,13 @@ form.addEventListener("submit", async (e) => {
   form.reset();
 });
 
+sortBtn.addEventListener("click", () => {
+  newestFirst = !newestFirst;
+  render();
+});
+
 exportBtn.addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(movies, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify(orderMovies(movies, true), null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

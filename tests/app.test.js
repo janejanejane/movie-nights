@@ -39,12 +39,15 @@ function setupContext(moviesJson = [], options = {}) {
     'movie-list': createElement('ul'),
     'empty-msg': createElement('p'),
     'export-btn': createElement('button'),
+    'sort-btn': createElement('button'),
+    'sort-status': createElement('span'),
     'title': Object.assign(createElement('input'), { value: '' }),
     'date': Object.assign(createElement('input'), { value: '' })
   };
   elements['movie-form']._inputs = [elements['title'], elements['date']];
 
   const storage = new Map();
+  if (options.stored) storage.set('saturday-movies', JSON.stringify(options.stored));
   const omdbKey = options.omdbKey || 'YOUR_API_KEY_HERE';
   const omdb = options.omdb || {};
   const context = {
@@ -175,4 +178,69 @@ test('backfill updates title capitalization from OMDb when poster missing', asyn
   const saved = JSON.parse(context.localStorage.getItem('saturday-movies'));
   assert.equal(saved[0].title, 'The Matrix');
   assert.equal(saved[0].poster, 'http://img/matrix.jpg');
+});
+
+test('orderMovies sorts by date in the requested direction without mutating its input', async () => {
+  const { context } = setupContext();
+  runApp(context);
+  await flush();
+
+  const movies = [
+    { title: 'Middle', date: '2026-10-10' },
+    { title: 'Newest', date: '2026-11-07' },
+    { title: 'Oldest', date: '2026-09-05' }
+  ];
+  const originalTitles = movies.map(m => m.title);
+
+  assert.deepEqual(
+    [...context.orderMovies(movies, true)].map(m => m.title),
+    ['Newest', 'Middle', 'Oldest'],
+    'newest-first sort should put the latest date first'
+  );
+  assert.deepEqual(
+    [...context.orderMovies(movies, false)].map(m => m.title),
+    ['Oldest', 'Middle', 'Newest'],
+    'oldest-first sort should put the earliest date first'
+  );
+  assert.deepEqual(movies.map(m => m.title), originalTitles, 'input order should not change');
+});
+
+test('sort button toggles displayed order and label without changing stored movies', async () => {
+  const stored = [
+    { title: 'Middle', date: '2026-10-10' },
+    { title: 'Newest', date: '2026-11-07' },
+    { title: 'Oldest', date: '2026-09-05' }
+  ];
+  const storedBefore = JSON.stringify(stored);
+  const { context, elements } = setupContext([], { stored });
+  runApp(context);
+  await flush();
+
+  const button = elements['sort-btn'];
+  const status = elements['sort-status'];
+  assert.ok(button, 'sort button should exist');
+  assert.ok(status, 'sort status should exist');
+
+  const displayedTitles = () => elements['movie-list'].children.map(item => {
+    const info = item.children.find(c => c.className === 'movie-info');
+    const text = info.children.find(c => c.className === 'movie-text');
+    return text.children.find(c => c.className === 'movie-title').textContent;
+  });
+
+  assert.equal(button.textContent, 'Oldest first', 'initial label should be opposite of the newest-first list');
+  assert.equal(status.textContent, 'Showing: Newest first', 'initial status should show the newest-first order');
+  assert.deepEqual(displayedTitles(), ['Newest', 'Middle', 'Oldest'], 'initial list should be newest-first');
+  assert.equal(context.localStorage.getItem('saturday-movies'), storedBefore, 'stored movies should start unchanged');
+
+  button.click();
+  assert.equal(button.textContent, 'Newest first', 'label should be opposite of the oldest-first list');
+  assert.equal(status.textContent, 'Showing: Oldest first', 'status should show the oldest-first order');
+  assert.deepEqual(displayedTitles(), ['Oldest', 'Middle', 'Newest'], 'list should toggle to oldest-first');
+  assert.equal(context.localStorage.getItem('saturday-movies'), storedBefore, 'toggling should not change stored movies');
+
+  button.click();
+  assert.equal(button.textContent, 'Oldest first', 'label should be opposite of the newest-first list after the second click');
+  assert.equal(status.textContent, 'Showing: Newest first', 'status should show the newest-first order after the second click');
+  assert.deepEqual(displayedTitles(), ['Newest', 'Middle', 'Oldest'], 'second click should sort newest-first');
+  assert.equal(context.localStorage.getItem('saturday-movies'), storedBefore, 'second click should not change stored movies');
 });
