@@ -31,3 +31,12 @@ Posters and corrected title capitalization come from OMDb. To enable them:
 Cypress specs include 600ms pauses between steps so you can watch them run; change the delay in `step()` at the top of `cypress/e2e/layout.cy.js`.
 
 GitHub Actions runs both unit and Cypress E2E tests on push and pull requests (Node 22, Chrome).
+
+## Agentic setup
+
+`AGENTS.md` holds the repo rules for agents: work test-first, show tests for approval before touching app code, keep changes scoped, and never read or commit `config.js`. `opencode.json` loads those rules and denies access to `config.js`.
+
+- `/practice <prompt>` — runs the TDD loop with a test approval gate (`.opencode/commands/practice.md`)
+- `/review` — runs the read-only reviewer on the current changes (`.opencode/commands/review.md`)
+
+`docs/exercises.md` lists short practice tasks, and `docs/tasks/TEMPLATE.md` is the template for custom tasks. Keep each task small enough to finish in one loop, and do not commit until you are satisfied with the diff.
