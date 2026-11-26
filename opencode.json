@@ -1,0 +1,14 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["AGENTS.md"],
+  "permission": {
+    "read": { "*": "allow", "config.js": "deny" },
+    "edit": { "*": "allow", "config.js": "deny" },
+    "bash": {
+      "*": "allow",
+      "*config.js*": "deny",
+      "git commit *": "ask",
+      "git push *": "ask"
+    }
+  }
+}
