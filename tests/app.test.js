@@ -42,6 +42,7 @@ function setupContext(moviesJson = [], options = {}) {
     'sort-btn': createElement('button'),
     'sort-status': createElement('span'),
     'filter-input': createElement('input'),
+    'form-message': createElement('p'),
     'title': Object.assign(createElement('input'), { value: '' }),
     'date': Object.assign(createElement('input'), { value: '' })
   };
@@ -319,4 +320,49 @@ test('title filter input narrows visible movies and clearing restores the full l
   (filterInput._listeners.input || []).forEach(fn => fn({ target: filterInput }));
   assert.deepEqual(displayedTitles(), ['Inception', 'The Matrix', 'Interstellar'], 'clearing filter should restore full list');
   assert.equal(context.localStorage.getItem('saturday-movies'), storedBefore, 'clearing filter should not change stored movies');
+});
+
+test('hasDuplicateMovie detects same title and date case-insensitively', async () => {
+  const { context } = setupContext();
+  runApp(context);
+  await flush();
+
+  const movies = [
+    { title: 'Inception', date: '2026-11-07' },
+    { title: 'The Matrix', date: '2026-10-10' }
+  ];
+
+  assert.equal(context.hasDuplicateMovie(movies, 'inception', '2026-11-07'), true, 'same title and date should be a duplicate');
+  assert.equal(context.hasDuplicateMovie(movies, 'Inception', '2026-11-08'), false, 'same title on a different date should not be a duplicate');
+  assert.equal(context.hasDuplicateMovie(movies, 'Alien', '2026-11-07'), false, 'different title on same date should not be a duplicate');
+});
+
+test('submitting the same title and date twice leaves one entry and shows a message', async () => {
+  const { context, elements } = setupContext([], {
+    omdbKey: 'testkey',
+    omdb: {
+      inception: { Response: 'True', Title: 'Inception', Poster: 'http://img/inception.jpg' }
+    }
+  });
+  runApp(context);
+  await flush();
+
+  const submit = (elements['movie-form']._listeners.submit || [])[0];
+  assert.ok(submit, 'submit handler should exist');
+
+  elements['title'].value = 'inception';
+  elements['date'].value = '2026-11-07';
+  await submit({ preventDefault() {} });
+  await flush();
+
+  elements['title'].value = 'Inception';
+  elements['date'].value = '2026-11-07';
+  await submit({ preventDefault() {} });
+  await flush();
+
+  assert.equal(elements['movie-list'].children.length, 1, 'duplicate submission should leave one movie');
+  const saved = JSON.parse(context.localStorage.getItem('saturday-movies'));
+  assert.equal(saved.length, 1, 'duplicate submission should not be stored twice');
+  assert.equal(elements['form-message'].textContent, 'This movie is already in your list for that date.');
+  assert.equal(elements['form-message'].hidden, false, 'duplicate message should be visible');
 });

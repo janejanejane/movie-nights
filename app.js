@@ -7,6 +7,7 @@ const exportBtn = document.getElementById("export-btn");
 const sortBtn = document.getElementById("sort-btn");
 const sortStatus = document.getElementById("sort-status");
 const filterInput = document.getElementById("filter-input");
+const formMessage = document.getElementById("form-message");
 
 let movies = [];
 let newestFirst = true;
@@ -94,6 +95,11 @@ function filterMoviesByTitle(moviesToFilter, query) {
   return moviesToFilter.filter((movie) => String(movie.title || "").toLowerCase().includes(normalized));
 }
 
+function hasDuplicateMovie(moviesList, title, date) {
+  const normalizedTitle = String(title || "").trim().toLowerCase();
+  return moviesList.some((movie) => movie.date === date && movie.title.toLowerCase() === normalizedTitle);
+}
+
 function render() {
   const visible = filterMoviesByTitle(orderMovies(movies, newestFirst), titleFilter);
   list.innerHTML = "";
@@ -154,12 +160,20 @@ form.addEventListener("submit", async (e) => {
   const date = document.getElementById("date").value;
   if (!title || !date) return;
 
+  if (hasDuplicateMovie(movies, title, date)) {
+    formMessage.textContent = "This movie is already in your list for that date.";
+    formMessage.hidden = false;
+    return;
+  }
+
   const info = await fetchMovieInfo(title);
   const movie = { title: info.title, date, poster: info.poster };
   movies.push(movie);
   saveMovies();
   render();
   form.reset();
+  formMessage.textContent = "";
+  formMessage.hidden = true;
 });
 
 filterInput.addEventListener("input", (e) => {
