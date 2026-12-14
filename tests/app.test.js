@@ -39,6 +39,7 @@ function setupContext(moviesJson = [], options = {}) {
     'movie-list': createElement('ul'),
     'empty-msg': createElement('p'),
     'export-btn': createElement('button'),
+    'list-controls': createElement('div'),
     'sort-btn': createElement('button'),
     'sort-status': createElement('span'),
     'filter-input': createElement('input'),
@@ -397,4 +398,25 @@ test('clear button removes all movies only when confirmed', async () => {
   assert.equal(elements['movie-list'].children.length, 0, 'confirm should remove all movies');
   assert.equal(elements['empty-msg'].hidden, false, 'confirm should show empty state');
   assert.equal(context.localStorage.getItem('saturday-movies'), JSON.stringify([]), 'confirm should persist empty list');
+});
+
+test('list controls are hidden when there are no movies and shown when movies exist', async () => {
+  const { context, elements } = setupContext([], { stored: [] });
+  runApp(context);
+  await flush();
+
+  const controls = elements['list-controls'];
+  assert.ok(controls, 'list controls should exist');
+  assert.equal(controls.hidden, true, 'controls should be hidden when there are no movies');
+
+  elements['title'].value = 'Inception';
+  elements['date'].value = '2026-11-07';
+  const submit = (elements['movie-form']._listeners.submit || [])[0];
+  await submit({ preventDefault() {} });
+  await flush();
+  assert.equal(controls.hidden, false, 'controls should show when a movie exists');
+
+  elements['filter-input'].value = 'zzz';
+  (elements['filter-input']._listeners.input || []).forEach(fn => fn({ target: elements['filter-input'] }));
+  assert.equal(controls.hidden, false, 'controls should stay visible when filter hides all matches');
 });

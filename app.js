@@ -9,6 +9,7 @@ const form = document.getElementById("movie-form");
 const list = document.getElementById("movie-list");
 const emptyMsg = document.getElementById("empty-msg");
 const exportBtn = document.getElementById("export-btn");
+const listControls = document.getElementById("list-controls");
 const sortBtn = document.getElementById("sort-btn");
 const sortStatus = document.getElementById("sort-status");
 const filterInput = document.getElementById("filter-input");
@@ -109,6 +110,7 @@ function hasDuplicateMovie(moviesList, title, date) {
 function render() {
   const visible = filterMoviesByTitle(orderMovies(movies, newestFirst), titleFilter);
   list.innerHTML = "";
+  listControls.hidden = movies.length === 0;
   emptyMsg.hidden = visible.length !== 0;
   emptyMsg.textContent = movies.length === 0 ? "No movies yet." : "No movies match your filter.";
   sortBtn.textContent = newestFirst ? "Oldest first" : "Newest first";
