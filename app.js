@@ -8,6 +8,7 @@ const sortBtn = document.getElementById("sort-btn");
 const sortStatus = document.getElementById("sort-status");
 const filterInput = document.getElementById("filter-input");
 const formMessage = document.getElementById("form-message");
+const clearBtn = document.getElementById("clear-btn");
 
 let movies = [];
 let newestFirst = true;
@@ -178,6 +179,13 @@ form.addEventListener("submit", async (e) => {
 
 filterInput.addEventListener("input", (e) => {
   titleFilter = e.target.value;
+  render();
+});
+
+clearBtn.addEventListener("click", () => {
+  if (!confirm("Remove all movies?")) return;
+  movies = [];
+  saveMovies();
   render();
 });
 

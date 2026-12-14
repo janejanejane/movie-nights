@@ -43,6 +43,7 @@ function setupContext(moviesJson = [], options = {}) {
     'sort-status': createElement('span'),
     'filter-input': createElement('input'),
     'form-message': createElement('p'),
+    'clear-btn': createElement('button'),
     'title': Object.assign(createElement('input'), { value: '' }),
     'date': Object.assign(createElement('input'), { value: '' })
   };
@@ -365,4 +366,34 @@ test('submitting the same title and date twice leaves one entry and shows a mess
   assert.equal(saved.length, 1, 'duplicate submission should not be stored twice');
   assert.equal(elements['form-message'].textContent, 'This movie is already in your list for that date.');
   assert.equal(elements['form-message'].hidden, false, 'duplicate message should be visible');
+});
+
+test('clear button removes all movies only when confirmed', async () => {
+  const stored = [
+    { title: 'Inception', date: '2026-11-07' },
+    { title: 'The Matrix', date: '2026-10-10' }
+  ];
+  const storedBefore = JSON.stringify(stored);
+  let confirms = 0;
+  const { context, elements } = setupContext([], { stored });
+  context.confirm = () => { confirms += 1; return false; };
+  runApp(context);
+  await flush();
+
+  const clearBtn = elements['clear-btn'];
+  assert.ok(clearBtn, 'clear button should exist');
+
+  clearBtn.click();
+  await flush();
+  assert.equal(confirms, 1, 'clear should ask for confirmation');
+  assert.equal(elements['movie-list'].children.length, 2, 'cancel should leave list unchanged');
+  assert.equal(context.localStorage.getItem('saturday-movies'), storedBefore, 'cancel should not change stored movies');
+
+  context.confirm = () => { confirms += 1; return true; };
+  clearBtn.click();
+  await flush();
+  assert.equal(confirms, 2, 'clear should ask for confirmation again');
+  assert.equal(elements['movie-list'].children.length, 0, 'confirm should remove all movies');
+  assert.equal(elements['empty-msg'].hidden, false, 'confirm should show empty state');
+  assert.equal(context.localStorage.getItem('saturday-movies'), JSON.stringify([]), 'confirm should persist empty list');
 });
