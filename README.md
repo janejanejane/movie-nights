@@ -12,6 +12,11 @@ Open http://localhost:4173. The serve script uses Python 3's built-in HTTP serve
 
 `movies.json` seeds the initial list. Additions and deletions are saved to local storage, and **Export JSON** downloads the current list as `movies.json`.
 
+## Demo site
+
+- Local demo data: open http://localhost:4173/index.html?demo=1 (or `?data=demo`). Demo mode uses `movies.demo.json` and separate `saturday-movies-demo` local storage.
+- Deployed demo (Cloudflare): run `npx wrangler deploy --config wrangler.demo.toml`, then open the printed `*.workers.dev` URL (or your configured `demo.*` domain). A `demo.*` hostname also auto-enables demo mode.
+
 ### Poster images (optional)
 
 Posters and corrected title capitalization come from OMDb. To enable them:
