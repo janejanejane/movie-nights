@@ -1,4 +1,9 @@
-const STORAGE_KEY = "saturday-movies";
+const search = (typeof window !== "undefined" && window.location && window.location.search) || "";
+const hostname = (typeof window !== "undefined" && window.location && window.location.hostname) || "";
+const params = new URLSearchParams(search);
+const isDemo = params.get("demo") === "1" || params.get("data") === "demo" || hostname.startsWith("demo.");
+const STORAGE_KEY = isDemo ? "saturday-movies-demo" : "saturday-movies";
+const DATA_FILE = isDemo ? "movies.demo.json" : "movies.json";
 
 const form = document.getElementById("movie-form");
 const list = document.getElementById("movie-list");
@@ -38,7 +43,7 @@ async function fetchMovieInfo(title) {
 async function loadMovies() {
   let base = [];
   try {
-    const res = await fetch("movies.json");
+    const res = await fetch(DATA_FILE);
     if (res.ok) base = await res.json();
   } catch (_) {}
 

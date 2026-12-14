@@ -58,6 +58,7 @@ function setupContext(moviesJson = [], options = {}) {
     setTimeout,
     clearTimeout,
     URL: { createObjectURL: () => 'blob:test', revokeObjectURL: () => {} },
+    URLSearchParams,
     Blob: function(parts, opts) { this.parts = parts; this.opts = opts; },
     document: {
       getElementById: (id) => elements[id] || null,
