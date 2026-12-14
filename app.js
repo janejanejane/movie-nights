@@ -6,9 +6,11 @@ const emptyMsg = document.getElementById("empty-msg");
 const exportBtn = document.getElementById("export-btn");
 const sortBtn = document.getElementById("sort-btn");
 const sortStatus = document.getElementById("sort-status");
+const filterInput = document.getElementById("filter-input");
 
 let movies = [];
 let newestFirst = true;
+let titleFilter = "";
 
 async function fetchMovieInfo(title) {
   const fallback = { title, poster: "", found: false };
@@ -86,14 +88,21 @@ function orderMovies(moviesToSort, newestFirstOrder) {
   );
 }
 
+function filterMoviesByTitle(moviesToFilter, query) {
+  const normalized = String(query || "").trim().toLowerCase();
+  if (!normalized) return [...moviesToFilter];
+  return moviesToFilter.filter((movie) => String(movie.title || "").toLowerCase().includes(normalized));
+}
+
 function render() {
-  const ordered = orderMovies(movies, newestFirst);
+  const visible = filterMoviesByTitle(orderMovies(movies, newestFirst), titleFilter);
   list.innerHTML = "";
-  emptyMsg.hidden = movies.length !== 0;
+  emptyMsg.hidden = visible.length !== 0;
+  emptyMsg.textContent = movies.length === 0 ? "No movies yet." : "No movies match your filter.";
   sortBtn.textContent = newestFirst ? "Oldest first" : "Newest first";
   sortStatus.textContent = newestFirst ? "Showing: Newest first" : "Showing: Oldest first";
 
-  for (const movie of ordered) {
+  for (const movie of visible) {
     const li = document.createElement("li");
     li.className = "movie-item";
 
@@ -151,6 +160,11 @@ form.addEventListener("submit", async (e) => {
   saveMovies();
   render();
   form.reset();
+});
+
+filterInput.addEventListener("input", (e) => {
+  titleFilter = e.target.value;
+  render();
 });
 
 sortBtn.addEventListener("click", () => {

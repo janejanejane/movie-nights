@@ -41,6 +41,7 @@ function setupContext(moviesJson = [], options = {}) {
     'export-btn': createElement('button'),
     'sort-btn': createElement('button'),
     'sort-status': createElement('span'),
+    'filter-input': createElement('input'),
     'title': Object.assign(createElement('input'), { value: '' }),
     'date': Object.assign(createElement('input'), { value: '' })
   };
@@ -243,4 +244,79 @@ test('sort button toggles displayed order and label without changing stored movi
   assert.equal(status.textContent, 'Showing: Newest first', 'status should show the newest-first order after the second click');
   assert.deepEqual(displayedTitles(), ['Newest', 'Middle', 'Oldest'], 'second click should sort newest-first');
   assert.equal(context.localStorage.getItem('saturday-movies'), storedBefore, 'second click should not change stored movies');
+});
+
+test('filterMoviesByTitle returns case-insensitive title matches without mutating its input', async () => {
+  const { context } = setupContext();
+  runApp(context);
+  await flush();
+
+  const movies = [
+    { title: 'The Matrix', date: '2026-10-10' },
+    { title: 'Inception', date: '2026-11-07' },
+    { title: 'Interstellar', date: '2026-09-05' }
+  ];
+  const originalTitles = movies.map(m => m.title);
+
+  assert.deepEqual(
+    [...context.filterMoviesByTitle(movies, 'in')].map(m => m.title),
+    ['Inception', 'Interstellar'],
+    'filter should match titles case-insensitively'
+  );
+  assert.deepEqual(
+    [...context.filterMoviesByTitle(movies, '')].map(m => m.title),
+    ['The Matrix', 'Inception', 'Interstellar'],
+    'empty filter should return all movies'
+  );
+  assert.deepEqual(
+    [...context.filterMoviesByTitle(movies, '   ')].map(m => m.title),
+    ['The Matrix', 'Inception', 'Interstellar'],
+    'whitespace-only filter should return all movies'
+  );
+  assert.deepEqual(
+    [...context.filterMoviesByTitle(movies, 'zzz')].map(m => m.title),
+    [],
+    'filter should return no movies when nothing matches'
+  );
+  assert.deepEqual(movies.map(m => m.title), originalTitles, 'filter should not mutate input');
+});
+
+test('title filter input narrows visible movies and clearing restores the full list', async () => {
+  const stored = [
+    { title: 'The Matrix', date: '2026-10-10' },
+    { title: 'Inception', date: '2026-11-07' },
+    { title: 'Interstellar', date: '2026-09-05' }
+  ];
+  const storedBefore = JSON.stringify(stored);
+  const { context, elements } = setupContext([], { stored });
+  runApp(context);
+  await flush();
+
+  const filterInput = elements['filter-input'];
+  assert.ok(filterInput, 'filter input should exist');
+
+  const displayedTitles = () => elements['movie-list'].children.map(item => {
+    const info = item.children.find(c => c.className === 'movie-info');
+    const text = info.children.find(c => c.className === 'movie-text');
+    return text.children.find(c => c.className === 'movie-title').textContent;
+  });
+
+  assert.deepEqual(displayedTitles(), ['Inception', 'The Matrix', 'Interstellar'], 'all movies should be visible initially');
+
+  filterInput.value = 'in';
+  (filterInput._listeners.input || []).forEach(fn => fn({ target: filterInput }));
+  assert.deepEqual(displayedTitles(), ['Inception', 'Interstellar'], 'filter should narrow visible movies');
+  assert.equal(context.localStorage.getItem('saturday-movies'), storedBefore, 'filtering should not change stored movies');
+
+  filterInput.value = 'zzz';
+  (filterInput._listeners.input || []).forEach(fn => fn({ target: filterInput }));
+  assert.deepEqual(displayedTitles(), [], 'no matches should hide every movie');
+  assert.equal(elements['empty-msg'].hidden, false, 'empty message should show when no movies match');
+  assert.equal(elements['empty-msg'].textContent, 'No movies match your filter.', 'empty message should explain the filter');
+  assert.equal(context.localStorage.getItem('saturday-movies'), storedBefore, 'no-match filtering should not change stored movies');
+
+  filterInput.value = '';
+  (filterInput._listeners.input || []).forEach(fn => fn({ target: filterInput }));
+  assert.deepEqual(displayedTitles(), ['Inception', 'The Matrix', 'Interstellar'], 'clearing filter should restore full list');
+  assert.equal(context.localStorage.getItem('saturday-movies'), storedBefore, 'clearing filter should not change stored movies');
 });
