@@ -35,6 +35,13 @@ test('HTML has form and empty message panels', () => {
   assert.match(html, /id="empty-msg"[^>]*class="empty"/);
 });
 
+test('export button is in the list panel, not the header', () => {
+  const header = html.match(/<header\b[\s\S]*?<\/header>/)[0];
+  const listPanel = html.match(/<section class="list-panel">[\s\S]*?<\/section>/)[0];
+  assert.ok(!header.includes('id="export-btn"'), 'export button should not be in the header');
+  assert.ok(listPanel.includes('id="export-btn"'), 'export button should be in the list panel');
+});
+
 test('form panel is vertically centered like the empty state container', () => {
   const formPanel = getBlock('.form-panel');
   assert.ok(formPanel, '.form-panel block missing');
@@ -78,4 +85,8 @@ test('layout adapts for smaller page sizes', () => {
   assert.ok(media, 'media query for small screens missing');
   assert.match(media, /\.layout\s*\{[\s\S]*?grid-template-columns\s*:\s*1fr\s*;/, 'small screens should use single column');
   assert.match(media, /\.layout\s*\{[\s\S]*?min-height\s*:\s*auto\s*;/, 'small screens should not force viewport height');
+});
+
+test('list controls and export button are hidden when the hidden attribute is present', () => {
+  assert.match(css, /\.list-controls\[hidden\]\s*,\s*#export-btn\[hidden\]\s*\{[\s\S]*?display\s*:\s*none\s*;/, 'hidden controls and export button should not be displayed');
 });

@@ -1,0 +1,15 @@
+node_modules/
+.git/
+.github/
+.opencode/
+cypress/
+tests/
+docs/
+config.js
+*.md
+opencode.json
+package.json
+package-lock.json
+wrangler.toml
+wrangler.demo.toml
+.DS_Store

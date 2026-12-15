@@ -420,3 +420,24 @@ test('list controls are hidden when there are no movies and shown when movies ex
   (elements['filter-input']._listeners.input || []).forEach(fn => fn({ target: elements['filter-input'] }));
   assert.equal(controls.hidden, false, 'controls should stay visible when filter hides all matches');
 });
+
+test('export button is hidden when there are no movies and shown when movies exist', async () => {
+  const { context, elements } = setupContext([], { stored: [] });
+  runApp(context);
+  await flush();
+
+  const exportBtn = elements['export-btn'];
+  assert.ok(exportBtn, 'export button should exist');
+  assert.equal(exportBtn.hidden, true, 'export button should be hidden when there are no movies');
+
+  elements['title'].value = 'Inception';
+  elements['date'].value = '2026-11-07';
+  const submit = (elements['movie-form']._listeners.submit || [])[0];
+  await submit({ preventDefault() {} });
+  await flush();
+  assert.equal(exportBtn.hidden, false, 'export button should show when a movie exists');
+
+  elements['filter-input'].value = 'zzz';
+  (elements['filter-input']._listeners.input || []).forEach(fn => fn({ target: elements['filter-input'] }));
+  assert.equal(exportBtn.hidden, false, 'export button should stay visible when filter hides all matches');
+});

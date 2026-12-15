@@ -110,6 +110,7 @@ function hasDuplicateMovie(moviesList, title, date) {
 function render() {
   const visible = filterMoviesByTitle(orderMovies(movies, newestFirst), titleFilter);
   list.innerHTML = "";
+  exportBtn.hidden = movies.length === 0;
   listControls.hidden = movies.length === 0;
   emptyMsg.hidden = visible.length !== 0;
   emptyMsg.textContent = movies.length === 0 ? "No movies yet." : "No movies match your filter.";
