@@ -52,8 +52,8 @@ function setupContext(moviesJson = [], options = {}) {
 
   const storage = new Map();
   if (options.stored) storage.set('saturday-movies', JSON.stringify(options.stored));
-  const omdbKey = options.omdbKey || 'YOUR_API_KEY_HERE';
-  const omdb = options.omdb || {};
+  const movieApi = options.movieApi || {};
+  const requests = [];
   const context = {
     console,
     setTimeout,
@@ -72,22 +72,22 @@ function setupContext(moviesJson = [], options = {}) {
     },
     fetch: async (url) => {
       const u = String(url);
+      requests.push(u);
       if (u.includes('movies.json')) {
         return { ok: true, json: async () => moviesJson };
       }
-      if (u.includes('omdbapi.com')) {
-        const m = u.match(/[?&]t=([^&]+)/);
+      if (u.includes('/api/movie')) {
+        const m = u.match(/[?&]title=([^&]+)/);
         const t = m ? decodeURIComponent(m[1]).toLowerCase() : '';
-        const data = omdb[t] || { Response: 'False', Error: 'Movie not found!' };
+        const data = movieApi[t] || { title: t, poster: '', found: false };
         return { ok: true, json: async () => data };
       }
       return { ok: false, json: async () => ({}) };
-    },
-    OMDB_API_KEY: omdbKey
+    }
   };
   context.window = context;
   context.globalThis = context;
-  return { context, elements, storage };
+  return { context, elements, storage, requests };
 }
 
 function runApp(context) {
@@ -136,12 +136,9 @@ test('deleting last movie restores empty state visibility', async () => {
   assert.equal(elements['empty-msg'].hidden, false, 'empty message should be visible after deleting last movie');
 });
 
-test('saves OMDb title capitalization and poster instead of typed title', async () => {
-  const { context, elements } = setupContext([], {
-    omdbKey: 'testkey',
-    omdb: {
-      inception: { Response: 'True', Title: 'Inception', Poster: 'http://img/inception.jpg' }
-    }
+test('saves OMDb title capitalization and poster via /api/movie (no key in browser)', async () => {
+  const { context, elements, requests } = setupContext([], {
+    movieApi: { inception: { title: 'Inception', poster: 'http://img/inception.jpg', found: true } }
   });
   runApp(context);
   await flush();
@@ -164,17 +161,14 @@ test('saves OMDb title capitalization and poster instead of typed title', async 
   assert.equal(saved.length, 1);
   assert.equal(saved[0].title, 'Inception');
   assert.equal(saved[0].poster, 'http://img/inception.jpg');
+  assert.ok(requests.some(u => u.includes('/api/movie?') && u.includes('title=inception')));
+  assert.ok(!requests.some(u => u.includes('omdbapi.com')));
 });
 
-test('backfill updates title capitalization from OMDb when poster missing', async () => {
+test('backfill updates title/poster via /api/movie when poster missing', async () => {
   const { context } = setupContext(
     [{ title: 'the matrix', date: '2026-10-10' }],
-    {
-      omdbKey: 'testkey',
-      omdb: {
-        'the matrix': { Response: 'True', Title: 'The Matrix', Poster: 'http://img/matrix.jpg' }
-      }
-    }
+    { movieApi: { 'the matrix': { title: 'The Matrix', poster: 'http://img/matrix.jpg', found: true } } }
   );
   runApp(context);
   await flush();

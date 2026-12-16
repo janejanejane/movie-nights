@@ -29,32 +29,21 @@ Open http://localhost:4173.
 - **Merge/render:** The app merges seed + local entries, dedupes by `date|title`, sorts (newest-first by default), and renders the list. List controls/export are hidden when there are no movies.
 - **Filter/sort:** UI-only; they do not mutate stored data.
 - **Export JSON:** Downloads the current merged list (sorted newest-first) as `movies.json`. Export is the way to turn local changes into a file you can commit/back up.
-- **OMDb (optional):** When `config.js` defines a real `OMDB_API_KEY`, new entries use OMDb for canonical title/poster, and missing posters/titles are backfilled and saved locally.
+- **OMDb (optional):** New entries/missing posters are resolved via `/api/movie` (a Cloudflare Pages Function) which reads `OMDB_API_KEY` server-side; the key is never sent to the browser.
 - **Persistence note:** `localStorage` is per-browser/device. Clearing site data or switching browser/device loses local-only entries unless exported.
 
 ## Demo site
 
 - **Local demo:** http://localhost:4173/index.html?demo=1 (also `?data=demo`). Uses `movies.demo.json` + separate `saturday-movies-demo` storage.
-- **Deployed demo (Cloudflare static assets):**
-  ```bash
-  npx wrangler login
-  npx wrangler deploy --config wrangler.demo.toml
-  ```
-  Open the printed `*.workers.dev` URL. A `demo.*` hostname also auto-enables demo mode.
-- **Deployed main site:**
-  ```bash
-  npx wrangler deploy
-  ```
-  Uses `wrangler.toml` (`movie-nights`) and the same static directory.
 
-## Deploy on git push (Option A: Cloudflare Git-connected Worker)
+## Deploy on git push
 
 Uses your existing Wrangler config; Cloudflare deploys automatically on push.
 
 1. Push this repo to GitHub.
 2. Cloudflare dashboard → Workers & Pages → Create → import the GitHub repo.
 3. Configure build/deploy:
-   - Build command: *(none)*
+   - Build command: _(none)_
    - Deploy command: `npx wrangler deploy` (main) or `npx wrangler deploy --config wrangler.demo.toml` (demo)
    - Production branch: `main` (or your default branch)
 4. Add a custom subdomain (domain DNS must be on Cloudflare):
@@ -62,17 +51,17 @@ Uses your existing Wrangler config; Cloudflare deploys automatically on push.
    - Enter e.g. `movies.yourdomain.com` (Cloudflare creates DNS + SSL)
 5. Push to the production branch to deploy. PR/preview branches can be configured in Cloudflare if desired.
 
-Notes: `config.js` is gitignored (never committed); OMDb keys are client-side if used. `.assetsignore` excludes dev/test files from deploy. A `demo.*` hostname auto-enables demo mode.
+Notes: `.assetsignore` excludes dev/test files from deploy. A `demo.*` hostname auto-enables demo mode.
 
 ## Poster images (optional)
 
-Posters and corrected title capitalization come from OMDb.
+Posters and corrected title capitalization come from OMDb via a server-side proxy (`functions/api/movie.js`), so the key is not exposed to clients.
 
 1. Get a free key at https://www.omdbapi.com/apikey.aspx
-2. Copy `config.example.js` to `config.js`
-3. Set `OMDB_API_KEY` in `config.js`
+2. Cloudflare dashboard → Workers & Pages → your project → Settings → Variables and Secrets → add `OMDB_API_KEY` (Secret).
+3. Redeploy (push). No build step needed.
 
-`config.js` is gitignored; never commit it. Without a key, the app works with no posters.
+Without the secret set, the app works with no posters. For local dev with posters, run `npx wrangler pages dev .` (with `OMDB_API_KEY` in `.dev.vars`) instead of `npm run serve`.
 
 ## Tests
 

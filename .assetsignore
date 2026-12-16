@@ -6,6 +6,7 @@ cypress/
 tests/
 docs/
 config.js
+config.example.js
 *.md
 opencode.json
 package.json

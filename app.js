@@ -22,18 +22,13 @@ let titleFilter = "";
 
 async function fetchMovieInfo(title) {
   const fallback = { title, poster: "", found: false };
-  if (typeof OMDB_API_KEY === "undefined" || !OMDB_API_KEY || OMDB_API_KEY === "YOUR_API_KEY_HERE") {
-    return fallback;
-  }
   try {
-    const res = await fetch(
-      `https://www.omdbapi.com/?apikey=${OMDB_API_KEY}&t=${encodeURIComponent(title)}`
-    );
+    const res = await fetch(`/api/movie?title=${encodeURIComponent(title)}`);
     const data = await res.json();
-    if (data && data.Response !== "False") {
+    if (data && data.found) {
       return {
-        title: data.Title || title,
-        poster: data.Poster && data.Poster !== "N/A" ? data.Poster : "",
+        title: data.title || title,
+        poster: data.poster || "",
         found: true
       };
     }

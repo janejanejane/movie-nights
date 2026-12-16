@@ -3,9 +3,9 @@ const step = () => cy.wait(600);
 describe("Movie Nights layout", () => {
   beforeEach(() => {
     cy.intercept("GET", "**/movies.json", { statusCode: 200, body: [] });
-    cy.intercept("GET", "https://www.omdbapi.com/**", {
+    cy.intercept("GET", "**/api/movie**", {
       statusCode: 200,
-      body: { Response: "False", Error: "Movie not found!" },
+      body: { title: "Inception", poster: "", found: true },
     });
     cy.visit("/index.html", {
       onBeforeLoad(win) {

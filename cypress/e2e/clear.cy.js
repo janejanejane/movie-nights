@@ -9,9 +9,9 @@ describe("Movie Nights clear all", () => {
         { title: "The Matrix", date: "2026-10-10" }
       ],
     });
-    cy.intercept("GET", "https://www.omdbapi.com/**", {
+    cy.intercept("GET", "**/api/movie**", {
       statusCode: 200,
-      body: { Response: "False", Error: "Movie not found!" },
+      body: { title: "Inception", poster: "", found: true },
     });
   });
 
