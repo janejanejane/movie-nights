@@ -34,7 +34,7 @@ jobs:
         run: npm install
 
       - name: Run Cypress tests
-        uses: cypress-io/github-action@v6
+        uses: cypress-io/github-action@v7.4.6
         with:
           start: npm run serve
           wait-on: 'http://127.0.0.1:4173'
