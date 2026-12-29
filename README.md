@@ -1,67 +1,73 @@
 # Saturday Movie Nights
 
-A minimal, dependency-free web app for tracking movies watched on Saturdays. No framework, no build step.
+A full-stack app for tracking movies watched on Saturdays: vanilla HTML/CSS/JS frontend on Cloudflare Workers + D1 + Workers AI + OMDb. No framework, no build step.
 
-## Installation
+## Architecture
 
-Prereqs: Python 3 (for local serving). Node.js 22+ only needed for tests/Cypress.
+- `worker.js` — single Worker: routes `/api/*` to handlers, gates all non-demo page/asset requests behind auth, otherwise serves static assets.
+- `functions/api/movies.js` — D1 CRUD (`GET/POST/DELETE /api/movies`).
+- `functions/api/auth.js` — password login (`POST /api/auth`) setting an `HttpOnly`, `Secure` `mn_auth` cookie (SHA-256 of `APP_PASSWORD`).
+- `functions/api/movie.js` — OMDb proxy; reads `OMDB_API_KEY` server-side so the key never reaches the browser.
+- `functions/api/ai/parse.js` — “Smart add”: natural-language note → `{title, date}` via Workers AI.
+- `functions/api/ai/recommend.js` — “Recommend next”: 3 picks with reasons from your watch history via Workers AI.
+- `migrations/0001_create_movies.sql` — D1 `movies` table.
 
-```bash
-git clone <your-repo-url>
-cd movie-nights
-npm install   # optional; only for tests/Cypress
-```
+## Setup on Cloudflare (one-time)
 
-No runtime dependencies. The app is static files (`index.html`, `styles.css`, `app.js`).
+1. Create two D1 databases:
+   ```bash
+   npx wrangler d1 create movie-nights
+   npx wrangler d1 create movie-nights-demo
+   ```
+2. Put each `database_id` into `wrangler.toml` (`movie-nights`) and `wrangler.demo.toml` (`movie-nights-demo`) replacing `REPLACE_WITH_MAIN_D1_ID` / `REPLACE_WITH_DEMO_D1_ID`.
+3. Apply the migration to both:
+   ```bash
+   npx wrangler d1 execute movie-nights --remote --file=migrations/0001_create_movies.sql
+   npx wrangler d1 execute movie-nights-demo --remote --file=migrations/0001_create_movies.sql
+   ```
+4. Set secrets on main (`movie-nights`):
+   ```bash
+   npx wrangler secret put APP_PASSWORD
+   npx wrangler secret put OMDB_API_KEY
+   ```
+   Set `OMDB_API_KEY` on demo (`movie-nights-demo`) too:
+   ```bash
+   npx wrangler secret put OMDB_API_KEY --config wrangler.demo.toml
+   ```
+   (Or add them in dashboard → Workers & Pages → your project → Settings → Variables and Secrets.)
+5. Deploy:
+   ```bash
+   npx wrangler deploy
+   npx wrangler deploy --config wrangler.demo.toml
+   ```
+
+`DEMO_MODE` (`"false"` main / `"true"` demo) is set via `[vars]`. `[ai] binding = "AI"` provides Workers AI (no external AI key/subscription).
+
+## Protection model
+
+- **Main (`movie-nights`):** unauthenticated visitors get only a login page — no app HTML, JS, or data is served. After `POST /api/auth`, the `mn_auth` cookie unlocks the app and `/api/*`. All read and write endpoints require auth.
+- **Demo (`movie-nights-demo`):** public, no password, own persistent D1 database; `DEMO_MODE="true"` skips auth. A `demo.*` hostname also auto-enables demo mode in local/static mode.
 
 ## Run locally
 
-```bash
-npm run serve
-```
-
-Open http://localhost:4173.
-
-## Data flow
-
-- **Seed data:** On load, `app.js` fetches `movies.json` (or `movies.demo.json` in demo mode).
-- **Local changes:** Add/delete actions are saved to browser `localStorage` (`saturday-movies`, or `saturday-movies-demo` in demo mode).
-- **Merge/render:** The app merges seed + local entries, dedupes by `date|title`, sorts (newest-first by default), and renders the list. List controls/export are hidden when there are no movies.
-- **Filter/sort:** UI-only; they do not mutate stored data.
-- **Export JSON:** Downloads the current merged list (sorted newest-first) as `movies.json`. Export is the way to turn local changes into a file you can commit/back up.
-- **OMDb (optional):** New entries/missing posters are resolved via `/api/movie` (a Cloudflare Pages Function) which reads `OMDB_API_KEY` server-side; the key is never sent to the browser.
-- **Persistence note:** `localStorage` is per-browser/device. Clearing site data or switching browser/device loses local-only entries unless exported.
-
-## Demo site
-
-- **Local demo:** http://localhost:4173/index.html?demo=1 (also `?data=demo`). Uses `movies.demo.json` + separate `saturday-movies-demo` storage.
+- Static mode (no API, localStorage fallback): `npm run serve` → http://localhost:4173, or http://localhost:4173/index.html?demo=1 for demo.
+- Full-stack mode (D1, OMDb, AI, auth): `npx wrangler dev` with `.dev.vars` (gitignored):
+  ```env
+  APP_PASSWORD=your_password
+  OMDB_API_KEY=your_omdb_key
+  ```
+  Local D1 is created automatically by Wrangler; apply migration with `--local`:
+  ```bash
+  npx wrangler d1 execute movie-nights --local --file=migrations/0001_create_movies.sql
+  ```
 
 ## Deploy on git push
 
-Uses your existing Wrangler config; Cloudflare deploys automatically on push.
-
 1. Push this repo to GitHub.
 2. Cloudflare dashboard → Workers & Pages → Create → import the GitHub repo.
-3. Configure build/deploy:
-   - Build command: _(none)_
-   - Deploy command: `npx wrangler deploy` (main) or `npx wrangler deploy --config wrangler.demo.toml` (demo)
-   - Production branch: `main` (or your default branch)
-4. Add a custom subdomain (domain DNS must be on Cloudflare):
-   - Worker → Settings → Domains & Routes → Add → Custom domain
-   - Enter e.g. `movies.yourdomain.com` (Cloudflare creates DNS + SSL)
-5. Push to the production branch to deploy. PR/preview branches can be configured in Cloudflare if desired.
-
-Notes: `.assetsignore` excludes dev/test files from deploy. A `demo.*` hostname auto-enables demo mode.
-
-## Poster images (optional)
-
-Posters and corrected title capitalization come from OMDb via a server-side proxy (`functions/api/movie.js`), so the key is not exposed to clients.
-
-1. Get a free key at https://www.omdbapi.com/apikey.aspx
-2. Cloudflare dashboard → Workers & Pages → your project → Settings → Variables and Secrets → add `OMDB_API_KEY` (Secret).
-3. Redeploy (push). No build step needed.
-
-Without the secret set, the app works with no posters. For local dev with posters, run `npx wrangler pages dev .` (with `OMDB_API_KEY` in `.dev.vars`) instead of `npm run serve`.
+3. Configure: Build command _(none)_; Deploy command `npx wrangler deploy` (main) or `npx wrangler deploy --config wrangler.demo.toml` (demo); production branch `main`.
+4. Add a custom subdomain (domain DNS must be on Cloudflare): Worker → Settings → Domains & Routes → Add → Custom domain.
+5. Push to deploy. `.assetsignore` excludes dev/test/backend source files from asset upload.
 
 ## Tests
 

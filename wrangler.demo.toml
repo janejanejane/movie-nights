@@ -6,3 +6,14 @@ compatibility_date = "2026-03-15"
 directory = "."
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "movie-nights-demo"
+database_id = "425aa81e-a89a-4801-a45a-8e4e689e579a"
+
+[ai]
+binding = "AI"
+
+[vars]
+DEMO_MODE = "true"

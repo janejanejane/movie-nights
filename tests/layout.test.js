@@ -90,3 +90,29 @@ test('layout adapts for smaller page sizes', () => {
 test('list controls and export button are hidden when the hidden attribute is present', () => {
   assert.match(css, /\.list-controls\[hidden\]\s*,\s*#export-btn\[hidden\]\s*\{[\s\S]*?display\s*:\s*none\s*;/, 'hidden controls and export button should not be displayed');
 });
+
+test('login panel and app main are hidden when the hidden attribute is present', () => {
+  assert.match(css, /\[hidden\]\s*\{[\s\S]*?display\s*:\s*none\s*!important\s*;/, 'elements with hidden attribute must override display:flex/grid');
+  assert.match(html, /id="login-panel"[^>]*hidden/, 'login panel should start hidden');
+});
+
+test('active theme uses a vivid accent and animated button feedback', () => {
+  const root = getBlock(':root');
+  assert.ok(root, ':root block missing');
+  const accent = root.match(/--accent\s*:\s*(#[0-9a-f]{3,8})/i);
+  assert.ok(accent, 'accent color should be defined');
+  const hex = accent[1].slice(1);
+  const full = hex.length === 3 ? hex.split('').map(c => c + c).join('') : hex.slice(0, 6);
+  const r = parseInt(full.slice(0, 2), 16), g = parseInt(full.slice(2, 4), 16), b = parseInt(full.slice(4, 6), 16);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  assert.ok((max - min) / max >= 0.6, 'accent should be vivid, not muted');
+  assert.match(css, /(?:^|\n)button\s*\{[^}]*transition\s*:/m, 'buttons should transition on interaction');
+  assert.match(css, /(?:body|\.page-header)\s*\{[\s\S]*?gradient\s*\(/, 'theme should use a gradient backdrop');
+});
+
+test('smart-add modal form fills its parent width', () => {
+  const block = getBlock('#ai-parse-form');
+  assert.ok(block, '#ai-parse-form block missing');
+  assert.ok(hasDecl(block, 'width', '100%'), 'modal form should fill parent width');
+  assert.ok(!/max-width/.test(block), 'modal form should not cap its width');
+});

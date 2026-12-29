@@ -15,7 +15,16 @@
     <h1>Saturday Movie Nights</h1>
   </header>
 
-  <main class="layout">
+  <section id="login-panel" class="login-panel" hidden>
+    <form id="login-form">
+      <label for="login-password">Password</label>
+      <input type="password" id="login-password" required>
+      <button type="submit">Unlock</button>
+      <p id="login-message" class="form-message" hidden></p>
+    </form>
+  </section>
+
+  <main id="app-main" class="layout">
     <section class="form-panel">
       <form id="movie-form">
         <label for="title">Movie title</label>
@@ -23,6 +32,7 @@
         <label for="date">Date watched</label>
         <input type="date" id="date" required>
         <button type="submit">Add</button>
+        <button id="smart-add-open" type="button">Smart add</button>
         <p id="form-message" class="form-message" hidden></p>
       </form>
     </section>
@@ -40,8 +50,25 @@
       </div>
       <ul id="movie-list"></ul>
       <p id="empty-msg" class="empty" hidden>No movies yet.</p>
+      <div class="ai-recommend">
+        <button id="ai-recommend-btn" type="button">Recommend next</button>
+        <div id="ai-recommend-results"></div>
+      </div>
     </section>
   </main>
+
+  <div id="smart-add-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="smart-add-title">
+      <button id="smart-add-close" type="button" class="modal-close" aria-label="Close">×</button>
+      <h2 id="smart-add-title">Smart add</h2>
+      <p class="modal-hint">Describe your movie night and AI will fill in the title and date.</p>
+      <form id="ai-parse-form">
+        <label for="ai-note">Describe a movie night</label>
+        <input type="text" id="ai-note" placeholder="e.g. watched Dune last Saturday">
+        <button id="ai-parse-btn" type="submit">Fill from note</button>
+      </form>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>

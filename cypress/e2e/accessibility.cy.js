@@ -5,7 +5,7 @@ describe("Movie Nights accessibility", () => {
     cy.intercept("GET", "**/movies.json", { statusCode: 200, body: [] });
     cy.intercept("GET", "**/api/movie**", {
       statusCode: 200,
-      body: { title: "Inception", poster: "", found: true },
+      body: { title: "", poster: "", found: false },
     });
     cy.visit("/index.html", {
       onBeforeLoad(win) {

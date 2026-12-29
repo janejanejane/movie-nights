@@ -7,6 +7,10 @@ tests/
 docs/
 config.js
 config.example.js
+.dev.vars
+migrations/
+functions/
+worker.js
 *.md
 opencode.json
 package.json

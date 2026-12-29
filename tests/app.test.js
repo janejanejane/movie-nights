@@ -27,7 +27,7 @@ function createElement(tag) {
     reset() { if (this._inputs) this._inputs.forEach(i => i.value = ''); }
   };
   Object.defineProperty(el, 'innerHTML', {
-    get() { return this._innerHTML || ''; },
+    get() { return this._innerHTML || this.children.map(c => c.textContent || '').join(''); },
     set(v) { this._innerHTML = v; if (v === '') this.children = []; }
   });
   return el;
@@ -50,10 +50,32 @@ function setupContext(moviesJson = [], options = {}) {
   };
   elements['movie-form']._inputs = [elements['title'], elements['date']];
 
+  elements['login-panel'] = elements['login-panel'] || Object.assign(createElement('div'), { hidden: true });
+  elements['login-form'] = elements['login-form'] || createElement('form');
+  elements['login-password'] = elements['login-password'] || createElement('input');
+  elements['app-main'] = elements['app-main'] || createElement('main');
+  elements['smart-add-modal'] = elements['smart-add-modal'] || Object.assign(createElement('div'), { hidden: true });
+  elements['smart-add-open'] = elements['smart-add-open'] || createElement('button');
+  elements['smart-add-close'] = elements['smart-add-close'] || createElement('button');
+  elements['ai-parse-form'] = elements['ai-parse-form'] || createElement('form');
+  elements['ai-note'] = elements['ai-note'] || createElement('input');
+  elements['ai-parse-btn'] = Object.assign(elements['ai-parse-btn'] || createElement('button'), {
+    click() { (elements['ai-parse-form']._listeners.submit || []).forEach(fn => fn({ preventDefault() {} })); }
+  });
+  elements['ai-recommend-btn'] = elements['ai-recommend-btn'] || createElement('button');
+  elements['ai-recommend-results'] = elements['ai-recommend-results'] || createElement('div');
+
   const storage = new Map();
   if (options.stored) storage.set('saturday-movies', JSON.stringify(options.stored));
   const movieApi = options.movieApi || {};
+  const seed = options.apiMovies
+    ? options.apiMovies
+    : (options.stored ? { status: 200, body: options.stored.map((m, i) => ({ id: m.id ?? i + 1, poster: m.poster || '', ...m })) }
+      : { status: 200, body: moviesJson.map((m, i) => ({ id: m.id ?? i + 1, poster: m.poster || '', ...m })) });
+  const apiMovies = { status: seed.status, body: Array.isArray(seed.body) ? JSON.parse(JSON.stringify(seed.body)) : seed.body };
   const requests = [];
+  const aiParse = options.aiParse || { title: '', date: '', error: 'Could not parse note' };
+  const aiRecommend = options.aiRecommend || [];
   const context = {
     console,
     setTimeout,
@@ -70,9 +92,24 @@ function setupContext(moviesJson = [], options = {}) {
       setItem: (k, v) => storage.set(k, String(v)),
       removeItem: (k) => storage.delete(k)
     },
-    fetch: async (url) => {
+    fetch: async (url, init = {}) => {
       const u = String(url);
       requests.push(u);
+      if (u.includes('/api/movies')) {
+        const method = ((init && init.method) || 'GET').toUpperCase();
+        if (method === 'GET') {
+          return { ok: apiMovies.status === 200, status: apiMovies.status, json: async () => apiMovies.body };
+        }
+        if (method === 'POST') {
+          const body = JSON.parse((init && init.body) || '{}');
+          const created = { id: (apiMovies.body.length || 0) + 1, poster: '', ...body };
+          if (apiMovies.status === 200) apiMovies.body = [...apiMovies.body, created];
+          return { ok: true, status: 201, json: async () => created };
+        }
+        if (method === 'DELETE') {
+          return { ok: true, status: 200, json: async () => ({ ok: true }) };
+        }
+      }
       if (u.includes('movies.json')) {
         return { ok: true, json: async () => moviesJson };
       }
@@ -82,7 +119,16 @@ function setupContext(moviesJson = [], options = {}) {
         const data = movieApi[t] || { title: t, poster: '', found: false };
         return { ok: true, json: async () => data };
       }
-      return { ok: false, json: async () => ({}) };
+      if (u.includes('/api/auth')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true }) };
+      }
+      if (u.includes('/api/ai/parse')) {
+        return { ok: true, status: 200, json: async () => aiParse };
+      }
+      if (u.includes('/api/ai/recommend')) {
+        return { ok: true, status: 200, json: async () => aiRecommend };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
     }
   };
   context.window = context;
@@ -120,6 +166,67 @@ test('empty state hides empty message when movies exist', async () => {
   assert.equal(elements['empty-msg'].hidden, true, 'empty message should be hidden');
   assert.equal(elements['movie-list'].children.length, 1, 'movie list should have one item');
 });
+
+test('loads movies from /api/movies and renders them', async () => {
+  const { context, elements, requests } = setupContext([], {
+    apiMovies: { status: 200, body: [{ id: 1, title: 'Alien', date: '2026-10-17', poster: '' }] }
+  });
+  runApp(context);
+  await flush();
+  assert.ok(requests.some(u => u.includes('/api/movies')));
+  assert.equal(elements['movie-list'].children.length, 1);
+});
+
+test('shows login gate when /api/movies returns 401', async () => {
+  const { context, elements } = setupContext([], {
+    apiMovies: { status: 401, body: { error: 'Unauthorized' } }
+  });
+  runApp(context);
+  await flush();
+  assert.equal(elements['login-panel'].hidden, false);
+  assert.equal(elements['movie-list'].children.length, 0);
+});
+
+test('smart-add button opens modal, parses note via /api/ai/parse, fills fields and closes', async () => {
+  const { context, elements, requests } = setupContext([], {
+    aiParse: { title: 'Dune', date: '2026-11-21' }
+  });
+  runApp(context);
+  await flush();
+  assert.equal(elements['smart-add-modal'].hidden, true, 'modal should start hidden');
+  elements['smart-add-open'].click();
+  assert.equal(elements['smart-add-modal'].hidden, false, 'modal should open');
+  elements['ai-note'].value = 'watched Dune last Saturday';
+  elements['ai-parse-btn'].click();
+  await flush();
+  assert.equal(elements['title'].value, 'Dune');
+  assert.equal(elements['date'].value, '2026-11-21');
+  assert.equal(elements['smart-add-modal'].hidden, true, 'modal should close after parse');
+  assert.ok(requests.some(u => u.includes('/api/ai/parse')));
+});
+
+test('smart-add close button hides modal without changing fields', async () => {
+  const { context, elements } = setupContext([]);
+  runApp(context);
+  await flush();
+  elements['smart-add-open'].click();
+  assert.equal(elements['smart-add-modal'].hidden, false);
+  elements['smart-add-close'].click();
+  assert.equal(elements['smart-add-modal'].hidden, true);
+  assert.equal(elements['title'].value, '');
+});
+
+test('recommend button renders picks from /api/ai/recommend', async () => {
+  const { context, elements } = setupContext([{ id: 1, title: 'Dune', date: '2026-11-21', poster: '' }], {
+    aiRecommend: [{ title: 'Arrival', reason: 'same director' }]
+  });
+  runApp(context);
+  await flush();
+  elements['ai-recommend-btn'].click();
+  await flush();
+  assert.match(elements['ai-recommend-results'].innerHTML, /Arrival/);
+});
+
 
 test('deleting last movie restores empty state visibility', async () => {
   const { context, elements } = setupContext([
@@ -434,4 +541,26 @@ test('export button is hidden when there are no movies and shown when movies exi
   elements['filter-input'].value = 'zzz';
   (elements['filter-input']._listeners.input || []).forEach(fn => fn({ target: elements['filter-input'] }));
   assert.equal(exportBtn.hidden, false, 'export button should stay visible when filter hides all matches');
+});
+
+test('recommend button is hidden when there are no movies and shown when movies exist', async () => {
+  const { context, elements } = setupContext([], { stored: [] });
+  runApp(context);
+  await flush();
+
+  const btn = elements['ai-recommend-btn'];
+  assert.ok(btn, 'recommend button should exist');
+  assert.equal(btn.hidden, true, 'recommend button should be hidden when there are no movies');
+
+  elements['title'].value = 'Inception';
+  elements['date'].value = '2026-11-07';
+  const submit = (elements['movie-form']._listeners.submit || [])[0];
+  await submit({ preventDefault() {} });
+  await flush();
+  assert.equal(btn.hidden, false, 'recommend button should show when a movie exists');
+
+  const del = elements['movie-list'].children[0].children.find(c => c.className === 'delete-btn');
+  del.click();
+  await flush();
+  assert.equal(btn.hidden, true, 'recommend button should hide again after last movie is deleted');
 });

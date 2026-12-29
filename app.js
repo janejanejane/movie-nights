@@ -19,6 +19,8 @@ const clearBtn = document.getElementById("clear-btn");
 let movies = [];
 let newestFirst = true;
 let titleFilter = "";
+let useApi = false;
+let authRequired = false;
 
 async function fetchMovieInfo(title) {
   const fallback = { title, poster: "", found: false };
@@ -37,6 +39,37 @@ async function fetchMovieInfo(title) {
 }
 
 async function loadMovies() {
+  // Prefer server API (D1). Falls back to static JSON + localStorage for offline/static mode.
+  try {
+    const res = await fetch("/api/movies");
+    if (res.status === 401) {
+      authRequired = true;
+      useApi = true;
+      const panel = document.getElementById("login-panel");
+      const main = document.getElementById("app-main");
+      if (panel) panel.hidden = false;
+      if (main) main.hidden = true;
+      movies = [];
+      render();
+      return;
+    }
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        useApi = true;
+        authRequired = false;
+        const panel = document.getElementById("login-panel");
+        const main = document.getElementById("app-main");
+        if (panel) panel.hidden = true;
+        if (main) main.hidden = false;
+        movies = data.map((m) => ({ id: m.id, date: m.date, title: m.title, poster: m.poster || "" }));
+        render();
+        backfillPosters();
+        return;
+      }
+    }
+  } catch (_) {}
+
   let base = [];
   try {
     const res = await fetch(DATA_FILE);
@@ -55,7 +88,7 @@ async function loadMovies() {
     const key = `${m.date}|${m.title}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    merged.push({ date: m.date, title: m.title, poster: m.poster || "" });
+    merged.push({ id: m.id, date: m.date, title: m.title, poster: m.poster || "" });
   }
   movies = merged;
   render();
@@ -85,6 +118,32 @@ function saveMovies() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(orderMovies(movies, true)));
 }
 
+const loginForm = document.getElementById("login-form");
+if (loginForm) {
+  loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const password = document.getElementById("login-password").value;
+    const message = document.getElementById("login-message");
+    try {
+      const res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ password })
+      });
+      if (!res.ok) {
+        message.textContent = "Wrong password.";
+        message.hidden = false;
+        return;
+      }
+      message.hidden = true;
+      await loadMovies();
+    } catch (_) {
+      message.textContent = "Could not sign in.";
+      message.hidden = false;
+    }
+  });
+}
+
 function orderMovies(moviesToSort, newestFirstOrder) {
   return [...moviesToSort].sort((a, b) =>
     newestFirstOrder ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)
@@ -107,6 +166,7 @@ function render() {
   list.innerHTML = "";
   exportBtn.hidden = movies.length === 0;
   listControls.hidden = movies.length === 0;
+  if (aiRecommendBtn) aiRecommendBtn.hidden = movies.length === 0;
   emptyMsg.hidden = visible.length !== 0;
   emptyMsg.textContent = movies.length === 0 ? "No movies yet." : "No movies match your filter.";
   sortBtn.textContent = newestFirst ? "Oldest first" : "Newest first";
@@ -206,5 +266,74 @@ exportBtn.addEventListener("click", () => {
   a.click();
   URL.revokeObjectURL(url);
 });
+
+const smartAddModal = document.getElementById("smart-add-modal");
+const smartAddOpen = document.getElementById("smart-add-open");
+const smartAddClose = document.getElementById("smart-add-close");
+if (smartAddOpen && smartAddModal) {
+  smartAddOpen.addEventListener("click", () => { smartAddModal.hidden = false; });
+}
+if (smartAddClose && smartAddModal) {
+  smartAddClose.addEventListener("click", () => { smartAddModal.hidden = true; });
+}
+
+const aiParseForm = document.getElementById("ai-parse-form");
+if (aiParseForm) {
+  aiParseForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = document.getElementById("ai-note").value.trim();
+    if (!text) return;
+    try {
+      const res = await fetch("/api/ai/parse", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.title) {
+        formMessage.textContent = data.error || "Could not parse note.";
+        formMessage.hidden = false;
+        return;
+      }
+      document.getElementById("title").value = data.title;
+      document.getElementById("date").value = data.date;
+      if (smartAddModal) smartAddModal.hidden = true;
+      formMessage.textContent = "";
+      formMessage.hidden = true;
+    } catch (_) {
+      formMessage.textContent = "Could not parse note.";
+      formMessage.hidden = false;
+    }
+  });
+}
+
+const aiRecommendBtn = document.getElementById("ai-recommend-btn");
+if (aiRecommendBtn) {
+  aiRecommendBtn.addEventListener("click", async () => {
+    const results = document.getElementById("ai-recommend-results");
+    results.textContent = "Thinking...";
+    try {
+      const res = await fetch("/api/ai/recommend", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ titles: movies.map((m) => m.title) })
+      });
+      const data = await res.json();
+      if (!res.ok || !Array.isArray(data)) {
+        results.textContent = data.error || "No recommendations right now.";
+        return;
+      }
+      results.innerHTML = "";
+      for (const pick of data) {
+        const p = document.createElement("p");
+        p.textContent = `${pick.title} — ${pick.reason}`;
+        results.appendChild(p);
+      }
+      if (!data.length) results.textContent = "No recommendations right now.";
+    } catch (_) {
+      results.textContent = "No recommendations right now.";
+    }
+  });
+}
 
 loadMovies();

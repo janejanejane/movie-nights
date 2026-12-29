@@ -1,18 +1,27 @@
 :root {
-  --bg: #f5f6f8;
-  --card: #ffffff;
-  --text: #22242b;
-  --muted: #6f7385;
-  --accent: #c99700;
-  --border: #dfe3ea;
+  --bg: #17123a;
+  --bg-deep: #0b0920;
+  --card: #221b52;
+  --card-raised: #2c2266;
+  --text: #f7f5ff;
+  --muted: #b9b2e0;
+  --accent: #ff5a36;
+  --accent-2: #ffb02e;
+  --border: #4a3f8f;
+  --glow: rgba(255, 90, 54, 0.45);
 }
 
 * { box-sizing: border-box; }
 
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
   font-family: system-ui, -apple-system, sans-serif;
-  background: var(--bg);
+  background: radial-gradient(circle at 15% 10%, #3a1c71 0%, transparent 45%),
+    radial-gradient(circle at 85% 20%, #c2185b33 0%, transparent 40%),
+    linear-gradient(135deg, var(--bg) 0%, var(--bg-deep) 100%);
+  background-attachment: fixed;
   color: var(--text);
 }
 
@@ -27,7 +36,12 @@ body {
 
 .page-header h1 {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: 1.8rem;
+  letter-spacing: -0.02em;
+  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .layout {
@@ -46,7 +60,34 @@ body {
   justify-content: center;
 }
 
-#movie-form {
+.form-panel form, .login-panel form {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.5rem;
+  background: linear-gradient(160deg, var(--card-raised), var(--card));
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(5, 3, 20, 0.45);
+}
+
+.form-panel label, .login-panel label, .modal-card label {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.login-panel {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+  display: flex;
+  justify-content: center;
+}
+
+#login-form {
   width: 100%;
   max-width: 340px;
   display: flex;
@@ -54,11 +95,7 @@ body {
   gap: 0.75rem;
 }
 
-input, button {
-  font: inherit;
-}
-
-#movie-form input {
+#login-form input {
   width: 100%;
   padding: 0.7rem 0.85rem;
   border: 1px solid var(--border);
@@ -67,7 +104,41 @@ input, button {
   color: var(--text);
 }
 
+#login-form input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+#movie-form, #ai-parse-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+#movie-form {
+  max-width: 340px;
+}
+
+input, button {
+  font: inherit;
+}
+
+#movie-form input, #ai-parse-form input, #login-form input, .filter-controls input {
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-deep);
+  color: var(--text);
+}
+
 #movie-form input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+#ai-parse-form input:focus {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -76,13 +147,33 @@ button {
   padding: 0.7rem 1rem;
   border: none;
   border-radius: 8px;
-  background: var(--accent);
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
   color: #fff;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  box-shadow: 0 4px 14px var(--glow);
 }
 
-button:hover { filter: brightness(1.05); }
+button:hover {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px var(--glow);
+}
+
+button:active { transform: translateY(0); }
+
+#smart-add-open {
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent-2);
+  box-shadow: none;
+}
+
+#smart-add-open:hover {
+  background: rgba(255, 90, 54, 0.15);
+  box-shadow: 0 0 18px var(--glow);
+}
 
 .list-panel {
   align-self: stretch;
@@ -153,9 +244,16 @@ button:hover { filter: brightness(1.05); }
   justify-content: space-between;
   gap: 1rem;
   padding: 0.75rem 1rem;
-  background: var(--card);
+  background: linear-gradient(135deg, var(--card-raised), var(--card));
   border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
   border-radius: 10px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.movie-item:hover {
+  transform: translateX(3px);
+  box-shadow: 0 6px 18px rgba(5, 3, 20, 0.4);
 }
 
 .movie-info {
@@ -170,7 +268,7 @@ button:hover { filter: brightness(1.05); }
   height: 72px;
   object-fit: cover;
   border-radius: 6px;
-  background: #eef0f4;
+  background: var(--bg-deep);
   flex-shrink: 0;
 }
 
@@ -181,7 +279,7 @@ button:hover { filter: brightness(1.05); }
 }
 
 .movie-title {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .movie-date {
@@ -195,11 +293,12 @@ button:hover { filter: brightness(1.05); }
   border: 1px solid var(--border);
   padding: 0.35rem 0.6rem;
   flex-shrink: 0;
+  box-shadow: none;
 }
 
 .delete-btn:hover {
-  color: #c0392b;
-  border-color: #c0392b;
+  color: #ff5a36;
+  border-color: #ff5a36;
   filter: none;
 }
 
@@ -212,6 +311,87 @@ button:hover { filter: brightness(1.05); }
   text-align: center;
   margin: 0;
 }
+
+.ai-recommend {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+#ai-recommend-results {
+  width: 100%;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+#ai-recommend-results p {
+  margin: 0.35rem 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 5, 26, 0.75);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 100;
+}
+
+.modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.75rem;
+  background: linear-gradient(160deg, var(--card-raised), var(--card));
+  border: 1px solid var(--accent);
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(5, 3, 20, 0.6), 0 0 30px var(--glow);
+}
+
+.modal-card h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.modal-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.modal-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  box-shadow: none;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.form-message { margin: 0; color: #ff8a72; }
 
 @media (max-width: 800px) {
   .layout {

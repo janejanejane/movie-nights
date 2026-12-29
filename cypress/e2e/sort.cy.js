@@ -12,7 +12,7 @@ describe("Movie Nights sort toggle", () => {
     });
     cy.intercept("GET", "**/api/movie**", {
       statusCode: 200,
-      body: { title: "Inception", poster: "", found: true },
+      body: { title: "", poster: "", found: false },
     });
     cy.visit("/index.html", {
       onBeforeLoad(win) {
