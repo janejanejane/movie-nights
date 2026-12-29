@@ -37,6 +37,6 @@ jobs:
         uses: cypress-io/github-action@v6
         with:
           start: npm run serve
-          wait-on: 'http://localhost:4173'
+          wait-on: 'http://127.0.0.1:4173'
           browser: chrome
 
