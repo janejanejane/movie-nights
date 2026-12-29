@@ -206,7 +206,10 @@ function render() {
     del.type = "button";
     del.className = "delete-btn";
     del.textContent = "Delete";
-    del.addEventListener("click", () => {
+    del.addEventListener("click", async () => {
+      if (useApi && movie.id != null) {
+        try { await fetch(`/api/movies?id=${encodeURIComponent(movie.id)}`, { method: "DELETE" }); } catch (_) {}
+      }
       movies = movies.filter((m) => m !== movie);
       saveMovies();
       render();
@@ -232,6 +235,19 @@ form.addEventListener("submit", async (e) => {
 
   const info = await fetchMovieInfo(title);
   const movie = { title: info.title, date, poster: info.poster };
+  if (useApi) {
+    try {
+      const res = await fetch("/api/movies", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title: movie.title, date: movie.date, poster: movie.poster })
+      });
+      if (res.ok) {
+        const created = await res.json();
+        if (created && created.id != null) movie.id = created.id;
+      }
+    } catch (_) {}
+  }
   movies.push(movie);
   saveMovies();
   render();
@@ -245,8 +261,13 @@ filterInput.addEventListener("input", (e) => {
   render();
 });
 
-clearBtn.addEventListener("click", () => {
+clearBtn.addEventListener("click", async () => {
   if (!confirm("Remove all movies?")) return;
+  if (useApi) {
+    await Promise.all(movies.filter((m) => m.id != null).map((m) =>
+      fetch(`/api/movies?id=${encodeURIComponent(m.id)}`, { method: "DELETE" }).catch(() => {})
+    ));
+  }
   movies = [];
   saveMovies();
   render();

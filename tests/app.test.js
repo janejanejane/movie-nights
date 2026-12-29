@@ -74,6 +74,7 @@ function setupContext(moviesJson = [], options = {}) {
       : { status: 200, body: moviesJson.map((m, i) => ({ id: m.id ?? i + 1, poster: m.poster || '', ...m })) });
   const apiMovies = { status: seed.status, body: Array.isArray(seed.body) ? JSON.parse(JSON.stringify(seed.body)) : seed.body };
   const requests = [];
+  const requestCalls = [];
   const aiParse = options.aiParse || { title: '', date: '', error: 'Could not parse note' };
   const aiRecommend = options.aiRecommend || [];
   const context = {
@@ -95,8 +96,9 @@ function setupContext(moviesJson = [], options = {}) {
     fetch: async (url, init = {}) => {
       const u = String(url);
       requests.push(u);
+      const method = ((init && init.method) || 'GET').toUpperCase();
+      requestCalls.push({ url: u, method, body: init && init.body });
       if (u.includes('/api/movies')) {
-        const method = ((init && init.method) || 'GET').toUpperCase();
         if (method === 'GET') {
           return { ok: apiMovies.status === 200, status: apiMovies.status, json: async () => apiMovies.body };
         }
@@ -133,7 +135,7 @@ function setupContext(moviesJson = [], options = {}) {
   };
   context.window = context;
   context.globalThis = context;
-  return { context, elements, storage, requests };
+  return { context, elements, storage, requests, requestCalls };
 }
 
 function runApp(context) {
@@ -563,4 +565,59 @@ test('recommend button is hidden when there are no movies and shown when movies 
   del.click();
   await flush();
   assert.equal(btn.hidden, true, 'recommend button should hide again after last movie is deleted');
+});
+
+test('submitting a movie posts to /api/movies when API is available', async () => {
+  const { context, elements, requestCalls } = setupContext([], {
+    apiMovies: { status: 200, body: [] },
+    movieApi: { inception: { title: 'Inception', poster: 'http://img/inception.jpg', found: true } }
+  });
+  runApp(context);
+  await flush();
+
+  elements['title'].value = 'Inception';
+  elements['date'].value = '2026-11-07';
+  const submit = (elements['movie-form']._listeners.submit || [])[0];
+  await submit({ preventDefault() {} });
+  await flush();
+
+  const post = requestCalls.find(c => c.url.includes('/api/movies') && c.method === 'POST');
+  assert.ok(post, 'should POST to /api/movies');
+  const body = JSON.parse(post.body);
+  assert.equal(body.title, 'Inception');
+  assert.equal(body.date, '2026-11-07');
+  assert.equal(body.poster, 'http://img/inception.jpg');
+});
+
+test('deleting a movie sends DELETE /api/movies?id=... when API is available', async () => {
+  const stored = [{ id: 42, title: 'Inception', date: '2026-11-07', poster: '' }];
+  const { context, elements, requestCalls } = setupContext([], { apiMovies: { status: 200, body: stored } });
+  runApp(context);
+  await flush();
+
+  elements['movie-list'].children[0].children[1].click();
+  await flush();
+
+  const del = requestCalls.find(c => c.url.includes('/api/movies') && c.method === 'DELETE');
+  assert.ok(del, 'should DELETE /api/movies');
+  assert.ok(del.url.includes('id=42'), 'should include movie id');
+});
+
+test('clear sends DELETE for each movie when API is available and confirmed', async () => {
+  const stored = [
+    { id: 1, title: 'Inception', date: '2026-11-07', poster: '' },
+    { id: 2, title: 'The Matrix', date: '2026-10-10', poster: '' }
+  ];
+  const { context, elements, requestCalls } = setupContext([], { apiMovies: { status: 200, body: stored } });
+  context.confirm = () => true;
+  runApp(context);
+  await flush();
+
+  elements['clear-btn'].click();
+  await flush();
+
+  const deletes = requestCalls.filter(c => c.url.includes('/api/movies') && c.method === 'DELETE');
+  assert.equal(deletes.length, 2, 'should delete each movie');
+  assert.ok(deletes.some(c => c.url.includes('id=1')));
+  assert.ok(deletes.some(c => c.url.includes('id=2')));
 });
