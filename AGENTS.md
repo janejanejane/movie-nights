@@ -11,6 +11,7 @@ No framework, no build step, no new dependencies unless explicitly requested.
 - `npm run cy:open` — interactive Cypress (start `npm run serve` first)
 
 ## Rules
+- Before fixing an issue, confirm a logged ticket exists in `docs/tasks/` (or a referenced issue); log it first if missing.
 - Work test-first (TDD). Write the test before implementation.
 - Show the complete test to the user with a plain-English explanation, then
   wait for explicit approval before writing or editing app code.
