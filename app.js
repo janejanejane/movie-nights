@@ -302,26 +302,29 @@ const aiParseForm = document.getElementById("ai-parse-form");
 if (aiParseForm) {
   aiParseForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const text = document.getElementById("ai-note").value.trim();
+    const text = document.getElementById("ai-note").value.replace(/\s+/g, " ").trim();
     if (!text) return;
     try {
+      console.log("[smart-add] request:", text);
       const res = await fetch("/api/ai/parse", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ text })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      console.log("[smart-add] response:", res.status, data);
       if (!res.ok || !data.title) {
         formMessage.textContent = data.error || "Could not parse note.";
         formMessage.hidden = false;
         return;
       }
-      document.getElementById("title").value = data.title;
-      document.getElementById("date").value = data.date;
+      document.getElementById("title").value = String(data.title).trim();
+      document.getElementById("date").value = data.date || "";
       if (smartAddModal) smartAddModal.hidden = true;
       formMessage.textContent = "";
       formMessage.hidden = true;
-    } catch (_) {
+    } catch (err) {
+      console.error("[smart-add] error:", err);
       formMessage.textContent = "Could not parse note.";
       formMessage.hidden = false;
     }
