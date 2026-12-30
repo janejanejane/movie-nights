@@ -314,7 +314,9 @@ if (aiParseForm) {
       const data = await res.json().catch(() => ({}));
       console.log("[smart-add] response:", res.status, data);
       if (!res.ok || !data.title) {
-        formMessage.textContent = data.error || "Could not parse note.";
+        const base = data.error || "Could not parse note.";
+        const details = data.details ? `\n${data.details}` : "";
+        formMessage.textContent = `${base}${details}`;
         formMessage.hidden = false;
         return;
       }
@@ -325,7 +327,8 @@ if (aiParseForm) {
       formMessage.hidden = true;
     } catch (err) {
       console.error("[smart-add] error:", err);
-      formMessage.textContent = "Could not parse note.";
+      const details = err && err.stack ? err.stack : String(err);
+      formMessage.textContent = `Could not parse note.\n${details}`;
       formMessage.hidden = false;
     }
   });

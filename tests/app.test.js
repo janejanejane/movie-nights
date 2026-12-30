@@ -218,6 +218,23 @@ test('smart-add close button hides modal without changing fields', async () => {
   assert.equal(elements['title'].value, '');
 });
 
+test('smart-add shows error details when parse fails', async () => {
+  const { context, elements } = setupContext([], {
+    aiParse: { error: 'Could not parse title', details: 'raw: {"date":"2026-10-07"}' }
+  });
+  runApp(context);
+  await flush();
+  elements['smart-add-open'].click();
+  assert.equal(elements['smart-add-modal'].hidden, false);
+  elements['ai-note'].value = 'watched bambi on October 7th';
+  elements['ai-parse-btn'].click();
+  await flush();
+  const msg = elements['form-message'];
+  assert.equal(msg.hidden, false);
+  assert.match(msg.textContent, /Could not parse title/);
+  assert.match(msg.textContent, /raw: \{"date":"2026-10-07"\}/);
+});
+
 test('recommend button renders picks from /api/ai/recommend', async () => {
   const { context, elements } = setupContext([{ id: 1, title: 'Dune', date: '2026-11-21', poster: '' }], {
     aiRecommend: [{ title: 'Arrival', reason: 'same director' }]

@@ -60,11 +60,11 @@ test('POST /api/ai/parse handles plain English and fenced JSON with movie key', 
   }
 });
 
-test('POST /api/ai/parse logs raw response and returns 422 when title cannot be parsed', async () => {
+test('POST /api/ai/parse logs raw response and returns 422 with debug details when title cannot be parsed', async () => {
   const { onRequestPost } = await import('../functions/api/ai/parse.js');
   const errors = [];
   const origError = console.error;
-  console.error = (...args) => errors.push(args.join(' '));
+  console.error = (...args) => errors.push(args.map(String).join(' '));
   try {
     const env = {
       AI: { run: async () => ({ response: '{"date":"2026-10-07"}' }) },
@@ -77,8 +77,69 @@ test('POST /api/ai/parse logs raw response and returns 422 when title cannot be 
       }), env
     });
     assert.equal(res.status, 422);
-    assert.deepEqual(await res.json(), { error: 'Could not parse title' });
+    const body = await res.json();
+    assert.equal(body.error, 'Could not parse title');
+    assert.match(String(body.details), /"date":"2026-10-07"/);
     assert.ok(errors.some((line) => line.includes('[ai/parse]') && line.includes('title') && line.includes('raw')));
+  } finally {
+    console.error = origError;
+  }
+});
+
+test('POST /api/ai/parse handles object AI response payload', async () => {
+  const { onRequestPost } = await import('../functions/api/ai/parse.js');
+  const env = {
+    AI: { run: async () => ({ response: { movie: 'Bambi', date: '2026-10-07' } }) },
+    DEMO_MODE: 'true'
+  };
+  const res = await onRequestPost({
+    request: new Request('https://example.com/api/ai/parse', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text: 'watched bambi on October 7th' })
+    }), env
+  });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { title: 'Bambi', date: '2026-10-07' });
+});
+
+test('POST /api/ai/parse includes stringified raw object in details when title missing', async () => {
+  const { onRequestPost } = await import('../functions/api/ai/parse.js');
+  const env = {
+    AI: { run: async () => ({ response: { date: '2026-10-07' } }) },
+    DEMO_MODE: 'true'
+  };
+  const res = await onRequestPost({
+    request: new Request('https://example.com/api/ai/parse', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text: 'watched bambi on October 7th' })
+    }), env
+  });
+  assert.equal(res.status, 422);
+  const body = await res.json();
+  assert.equal(body.error, 'Could not parse title');
+  assert.match(String(body.details), /"date":"2026-10-07"/);
+  assert.doesNotMatch(String(body.details), /\[object Object\]/);
+});
+
+test('POST /api/ai/parse logs full error and returns 422 with stack details when AI throws', async () => {
+  const { onRequestPost } = await import('../functions/api/ai/parse.js');
+  const errors = [];
+  const origError = console.error;
+  console.error = (...args) => errors.push(args);
+  try {
+    const boom = new Error('boom');
+    const env = { AI: { run: async () => { throw boom; } }, DEMO_MODE: 'true' };
+    const res = await onRequestPost({
+      request: new Request('https://example.com/api/ai/parse', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text: 'watched bambi on October 7th' })
+      }), env
+    });
+    assert.equal(res.status, 422);
+    const body = await res.json();
+    assert.equal(body.error, 'Could not parse note');
+    assert.match(String(body.details), /boom/);
+    assert.ok(errors.some((args) => args.some((v) => v && String(v.stack || v).includes('boom'))));
   } finally {
     console.error = origError;
   }
