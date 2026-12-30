@@ -116,3 +116,45 @@ test('smart-add modal form fills its parent width', () => {
   assert.ok(hasDecl(block, 'width', '100%'), 'modal form should fill parent width');
   assert.ok(!/max-width/.test(block), 'modal form should not cap its width');
 });
+
+test('filter controls keep label and input on one centered row', () => {
+  const block = getBlock('.filter-controls');
+  assert.ok(block, '.filter-controls block missing');
+  assert.ok(hasDecl(block, 'flex-wrap', 'nowrap'), 'filter controls should not wrap label and input onto separate rows');
+  assert.ok(hasDecl(block, 'align-items', 'center'), 'filter label and input should be vertically centered');
+});
+
+test('filter label and input keep a stable aligned width', () => {
+  const label = getBlock('.filter-controls label');
+  assert.ok(label, '.filter-controls label block missing');
+  assert.ok(hasDecl(label, 'flex-shrink', '0'), 'filter label should not shrink');
+  assert.ok(hasDecl(label, 'white-space', 'nowrap'), 'filter label should stay on one line');
+
+  const input = css.match(/(?:^|\n)\.filter-controls input\s*\{([\s\S]*?)\}/)?.[1];
+  assert.ok(input, '.filter-controls input block missing');
+  assert.ok(hasDecl(input, 'width', '10rem'), 'filter input should be 10rem instead of 100%');
+  assert.ok(hasDecl(input, 'flex', '0 1 10rem'), 'filter input should shrink only when needed');
+});
+
+test('body uses the Corina Rainer background photo', () => {
+  const body = getBlock('body');
+  assert.ok(body, 'body block missing');
+  assert.match(body, /background-image\s*:[^;]*url\(['"]?background\.jpg['"]?\)/, 'body should use the local background photo');
+  assert.ok(hasDecl(body, 'background-size', 'cover'), 'background photo should cover the viewport');
+  assert.ok(hasDecl(body, 'background-attachment', 'fixed'), 'background photo should stay fixed while scrolling');
+});
+
+test('page includes the exact Unsplash attribution', () => {
+  assert.match(
+    html,
+    /Photo by <a href="https:\/\/unsplash\.com\/@corina_rainer_\?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Corina Rainer<\/a> on <a href="https:\/\/unsplash\.com\/photos\/white-rice-on-red-tray-P2wLo_PzHjU\?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Unsplash<\/a>/,
+    'exact requested attribution should be present'
+  );
+});
+
+test('photo attribution is positioned without adding page height', () => {
+  const credit = getBlock('.photo-credit');
+  assert.ok(credit, '.photo-credit block missing');
+  assert.ok(hasDecl(credit, 'position', 'fixed'), 'photo credit should be fixed so it does not add document height');
+  assert.ok(hasDecl(credit, 'bottom', '0.5rem'), 'photo credit should sit at the bottom of the viewport');
+});

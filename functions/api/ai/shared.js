@@ -32,7 +32,14 @@ export async function runAI(env, prompt) {
       ]
     }
   );
-  return String((out && (out.response ?? out)) || '');
+  const value = out && (out.response ?? out);
+  if (typeof value === 'string') return value;
+  if (value == null) return '';
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
 }
 
 export function json(data, status = 200) {

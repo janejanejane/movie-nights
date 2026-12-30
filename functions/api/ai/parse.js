@@ -36,12 +36,13 @@ export async function onRequestPost({ request, env }) {
     const date = /^\d{4}-\d{2}-\d{2}$/.test(String(parsed.date || '')) ? String(parsed.date) : today;
     if (!title) {
       console.error('[ai/parse] could not parse title. raw:', raw);
-      return json({ error: 'Could not parse title' }, 422);
+      return json({ error: 'Could not parse title', details: `raw: ${String(raw)}` }, 422);
     }
     console.log('[ai/parse] parsed:', { title, date });
     return json({ title, date });
   } catch (err) {
-    console.error('[ai/parse] error:', err && err.message ? err.message : err);
-    return json({ error: 'Could not parse note' }, 422);
+    console.error('[ai/parse] error:', err);
+    const details = err && err.stack ? err.stack : String(err);
+    return json({ error: 'Could not parse note', details }, 422);
   }
 }

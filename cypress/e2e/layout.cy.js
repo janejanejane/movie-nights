@@ -108,4 +108,55 @@ describe("Movie Nights layout", () => {
     cy.get("#empty-msg").should("be.visible");
     step();
   });
+
+  it("aligns the filter label and input on one row", () => {
+    cy.viewport(1200, 800);
+    step();
+    cy.get("#title").type("Inception");
+    step();
+    cy.get("#date").type("2026-11-07");
+    step();
+    cy.get('#movie-form button[type="submit"]').click();
+    step();
+    cy.get("#list-controls").should("be.visible");
+    step();
+    cy.get(".filter-controls label").then(($label) => {
+      cy.get("#filter-input").then(($input) => {
+        const label = $label[0].getBoundingClientRect();
+        const input = $input[0].getBoundingClientRect();
+        expect(
+          Math.abs(label.top + label.height / 2 - (input.top + input.height / 2)),
+          "filter label and input vertical centers"
+        ).to.be.lessThan(8);
+        expect(input.left, "filter input starts after label").to.be.greaterThan(label.right);
+      });
+    });
+    step();
+  });
+
+  it("shows the background image and small Unsplash attribution", () => {
+    cy.viewport(1200, 800);
+    step();
+    cy.get("body")
+      .should("have.css", "background-image")
+      .and("include", "background.jpg");
+    step();
+    cy.contains("Photo by Corina Rainer on Unsplash").should("be.visible");
+    cy.get('.photo-credit a[href*="unsplash.com/@corina_rainer_"]').should("have.attr", "href");
+    cy.get('.photo-credit a[href*="unsplash.com/photos/white-rice-on-red-tray-P2wLo_PzHjU"]').should("have.attr", "href");
+    step();
+  });
+
+  it("does not scroll vertically on the initial view", () => {
+    cy.viewport(1200, 800);
+    step();
+    cy.window().then((win) => {
+      expect(win.document.documentElement.scrollHeight, "desktop document height").to.be.at.most(win.innerHeight);
+    });
+    cy.viewport(600, 900);
+    step();
+    cy.window().then((win) => {
+      expect(win.document.documentElement.scrollHeight, "mobile document height").to.be.at.most(win.innerHeight);
+    });
+  });
 });

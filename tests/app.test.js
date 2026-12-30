@@ -189,33 +189,57 @@ test('shows login gate when /api/movies returns 401', async () => {
   assert.equal(elements['movie-list'].children.length, 0);
 });
 
-test('smart-add button opens modal, parses note via /api/ai/parse, fills fields and closes', async () => {
-  const { context, elements, requests } = setupContext([], {
-    aiParse: { title: 'Dune', date: '2026-11-21' }
+test('smart-add parses note, auto-adds movie, closes modal, and clears note', async () => {
+  const { context, elements, requests, requestCalls } = setupContext([], {
+    aiParse: { title: 'Dune', date: '2026-11-21' },
+    movieApi: { 'dune': { title: 'Dune', poster: '' } }
   });
   runApp(context);
   await flush();
-  assert.equal(elements['smart-add-modal'].hidden, true, 'modal should start hidden');
   elements['smart-add-open'].click();
   assert.equal(elements['smart-add-modal'].hidden, false, 'modal should open');
   elements['ai-note'].value = 'watched Dune last Saturday';
   elements['ai-parse-btn'].click();
   await flush();
-  assert.equal(elements['title'].value, 'Dune');
-  assert.equal(elements['date'].value, '2026-11-21');
-  assert.equal(elements['smart-add-modal'].hidden, true, 'modal should close after parse');
   assert.ok(requests.some(u => u.includes('/api/ai/parse')));
+  assert.ok(requestCalls.some(c => c.url.includes('/api/movies') && c.method === 'POST'));
+  assert.equal(elements['movie-list'].children.length, 1, 'movie should be added');
+  const info = elements['movie-list'].children[0].children[0];
+  const text = info.children.find(c => c.className === 'movie-text');
+  assert.equal(text.children.find(c => c.className === 'movie-title').textContent, 'Dune');
+  assert.equal(elements['smart-add-modal'].hidden, true, 'modal should close after parse');
+  assert.equal(elements['ai-note'].value, '', 'smart-add note should clear');
+  assert.equal(elements['title'].value, '', 'form title should reset after add');
 });
 
-test('smart-add close button hides modal without changing fields', async () => {
+test('smart-add close button hides modal and clears note', async () => {
   const { context, elements } = setupContext([]);
   runApp(context);
   await flush();
   elements['smart-add-open'].click();
-  assert.equal(elements['smart-add-modal'].hidden, false);
+  elements['ai-note'].value = 'watched Dune last Saturday';
   elements['smart-add-close'].click();
+  await flush();
   assert.equal(elements['smart-add-modal'].hidden, true);
+  assert.equal(elements['ai-note'].value, '');
   assert.equal(elements['title'].value, '');
+});
+
+test('smart-add shows error details when parse fails', async () => {
+  const { context, elements } = setupContext([], {
+    aiParse: { error: 'Could not parse title', details: 'raw: {"date":"2026-10-07"}' }
+  });
+  runApp(context);
+  await flush();
+  elements['smart-add-open'].click();
+  assert.equal(elements['smart-add-modal'].hidden, false);
+  elements['ai-note'].value = 'watched bambi on October 7th';
+  elements['ai-parse-btn'].click();
+  await flush();
+  const msg = elements['form-message'];
+  assert.equal(msg.hidden, false);
+  assert.match(msg.textContent, /Could not parse title/);
+  assert.match(msg.textContent, /raw: \{"date":"2026-10-07"\}/);
 });
 
 test('recommend button renders picks from /api/ai/recommend', async () => {

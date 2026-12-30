@@ -18,9 +18,11 @@
 body {
   margin: 0;
   font-family: system-ui, -apple-system, sans-serif;
-  background: radial-gradient(circle at 15% 10%, #3a1c71 0%, transparent 45%),
-    radial-gradient(circle at 85% 20%, #c2185b33 0%, transparent 40%),
-    linear-gradient(135deg, var(--bg) 0%, var(--bg-deep) 100%);
+  background-image: linear-gradient(rgba(11, 9, 32, 0.45), rgba(11, 9, 32, 0.65)),
+    url('background.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
   background-attachment: fixed;
   color: var(--text);
 }
@@ -202,7 +204,7 @@ button:active { transform: translateY(0); }
 
 .filter-controls {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
@@ -212,9 +214,13 @@ button:active { transform: translateY(0); }
 .filter-controls label {
   color: var(--muted);
   font-size: 0.9rem;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .filter-controls input {
+  width: 10rem;
+  flex: 0 1 10rem;
   max-width: 100%;
   padding: 0.45rem 0.6rem;
   border: 1px solid var(--border);
@@ -392,6 +398,22 @@ button:active { transform: translateY(0); }
 }
 
 .form-message { margin: 0; color: #ff8a72; }
+
+.photo-credit {
+  position: fixed;
+  bottom: 0.5rem;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0.25rem 1rem 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.photo-credit a {
+  color: inherit;
+}
 
 @media (max-width: 800px) {
   .layout {

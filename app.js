@@ -161,6 +161,37 @@ function hasDuplicateMovie(moviesList, title, date) {
   return moviesList.some((movie) => movie.date === date && movie.title.toLowerCase() === normalizedTitle);
 }
 
+async function addMovie(title, date) {
+  if (hasDuplicateMovie(movies, title, date)) {
+    formMessage.textContent = "This movie is already in your list for that date.";
+    formMessage.hidden = false;
+    return false;
+  }
+
+  const info = await fetchMovieInfo(title);
+  const movie = { title: info.title, date, poster: info.poster };
+  if (useApi) {
+    try {
+      const res = await fetch("/api/movies", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title: movie.title, date: movie.date, poster: movie.poster })
+      });
+      if (res.ok) {
+        const created = await res.json();
+        if (created && created.id != null) movie.id = created.id;
+      }
+    } catch (_) {}
+  }
+  movies.push(movie);
+  saveMovies();
+  render();
+  form.reset();
+  formMessage.textContent = "";
+  formMessage.hidden = true;
+  return true;
+}
+
 function render() {
   const visible = filterMoviesByTitle(orderMovies(movies, newestFirst), titleFilter);
   list.innerHTML = "";
@@ -226,34 +257,7 @@ form.addEventListener("submit", async (e) => {
   const title = document.getElementById("title").value.trim();
   const date = document.getElementById("date").value;
   if (!title || !date) return;
-
-  if (hasDuplicateMovie(movies, title, date)) {
-    formMessage.textContent = "This movie is already in your list for that date.";
-    formMessage.hidden = false;
-    return;
-  }
-
-  const info = await fetchMovieInfo(title);
-  const movie = { title: info.title, date, poster: info.poster };
-  if (useApi) {
-    try {
-      const res = await fetch("/api/movies", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ title: movie.title, date: movie.date, poster: movie.poster })
-      });
-      if (res.ok) {
-        const created = await res.json();
-        if (created && created.id != null) movie.id = created.id;
-      }
-    } catch (_) {}
-  }
-  movies.push(movie);
-  saveMovies();
-  render();
-  form.reset();
-  formMessage.textContent = "";
-  formMessage.hidden = true;
+  await addMovie(title, date);
 });
 
 filterInput.addEventListener("input", (e) => {
@@ -291,11 +295,16 @@ exportBtn.addEventListener("click", () => {
 const smartAddModal = document.getElementById("smart-add-modal");
 const smartAddOpen = document.getElementById("smart-add-open");
 const smartAddClose = document.getElementById("smart-add-close");
+const aiNote = document.getElementById("ai-note");
+function closeSmartAdd() {
+  if (smartAddModal) smartAddModal.hidden = true;
+  if (aiNote) aiNote.value = "";
+}
 if (smartAddOpen && smartAddModal) {
   smartAddOpen.addEventListener("click", () => { smartAddModal.hidden = false; });
 }
 if (smartAddClose && smartAddModal) {
-  smartAddClose.addEventListener("click", () => { smartAddModal.hidden = true; });
+  smartAddClose.addEventListener("click", closeSmartAdd);
 }
 
 const aiParseForm = document.getElementById("ai-parse-form");
@@ -314,18 +323,18 @@ if (aiParseForm) {
       const data = await res.json().catch(() => ({}));
       console.log("[smart-add] response:", res.status, data);
       if (!res.ok || !data.title) {
-        formMessage.textContent = data.error || "Could not parse note.";
+        const base = data.error || "Could not parse note.";
+        const details = data.details ? `\n${data.details}` : "";
+        formMessage.textContent = `${base}${details}`;
         formMessage.hidden = false;
         return;
       }
-      document.getElementById("title").value = String(data.title).trim();
-      document.getElementById("date").value = data.date || "";
-      if (smartAddModal) smartAddModal.hidden = true;
-      formMessage.textContent = "";
-      formMessage.hidden = true;
+      const added = await addMovie(String(data.title).trim(), data.date || "");
+      if (added) closeSmartAdd();
     } catch (err) {
       console.error("[smart-add] error:", err);
-      formMessage.textContent = "Could not parse note.";
+      const details = err && err.stack ? err.stack : String(err);
+      formMessage.textContent = `Could not parse note.\n${details}`;
       formMessage.hidden = false;
     }
   });
