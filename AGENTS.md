@@ -20,6 +20,7 @@ No framework, no build step, no new dependencies unless explicitly requested.
 - Run `npm test` and `npm run test:e2e` after implementation; both must pass.
 - Cypress 16: use `cy.env()` for secrets and `Cypress.expose()` for public
   config. Never use `Cypress.env()`.
+- Do not swallow errors; when catching, log the full error (including stack) for debugging.
 - `config.js` holds a private OMDb key. Never read, print, edit, or commit it.
   Use `config.example.js` for placeholders.
 - Never commit unless explicitly asked.

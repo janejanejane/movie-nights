@@ -9,3 +9,11 @@ test('AGENTS.md gates issue fixes on a logged ticket', () => {
     'AGENTS.md should require a logged ticket before issue fixes'
   );
 });
+
+test('AGENTS.md requires full error stacks and forbids swallowed errors', () => {
+  const agents = fs.readFileSync('AGENTS.md', 'utf8');
+  assert.ok(
+    agents.includes('Do not swallow errors; when catching, log the full error (including stack) for debugging.'),
+    'AGENTS.md should forbid swallowed errors and require full stack logging'
+  );
+});
