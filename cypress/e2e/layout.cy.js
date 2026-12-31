@@ -134,6 +134,20 @@ describe("Movie Nights layout", () => {
     step();
   });
 
+  it("keeps the date field within the form on a mobile viewport", () => {
+    cy.viewport(390, 844);
+    step();
+    cy.get("#date").then(($date) => {
+      cy.get("#movie-form").then(($form) => {
+        const date = $date[0].getBoundingClientRect();
+        const form = $form[0].getBoundingClientRect();
+        expect(date.right, "date field right edge").to.be.at.most(form.right + 1);
+        expect(date.left, "date field left edge").to.be.at.least(form.left - 1);
+      });
+    });
+    step();
+  });
+
   it("shows the background image and small Unsplash attribution", () => {
     cy.viewport(1200, 800);
     step();
