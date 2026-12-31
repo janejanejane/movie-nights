@@ -1,77 +1,81 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f5f6f8">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <title>Saturday Movie Nights</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f6f8">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Saturday Movie Nights</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
-  <header class="page-header">
-    <h1>Saturday Movie Nights</h1>
-  </header>
+    <header class="page-header">
+        <h1>Saturday Movie Nights</h1>
+    </header>
 
-  <section id="login-panel" class="login-panel" hidden>
-    <form id="login-form">
-      <label for="login-password">Password</label>
-      <input type="password" id="login-password" required>
-      <button type="submit">Unlock</button>
-      <p id="login-message" class="form-message" hidden></p>
-    </form>
-  </section>
-
-  <main id="app-main" class="layout">
-    <section class="form-panel">
-      <form id="movie-form">
-        <label for="title">Movie title</label>
-        <input type="text" id="title" placeholder="Movie title" required>
-        <label for="date">Date watched</label>
-        <input type="date" id="date" required>
-        <button type="submit">Add</button>
-        <button id="smart-add-open" type="button">Smart add</button>
-        <p id="form-message" class="form-message" hidden></p>
-      </form>
+    <section id="login-panel" class="login-panel" hidden>
+        <form id="login-form">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" required>
+            <button type="submit">Unlock</button>
+            <p id="login-message" class="form-message" hidden></p>
+        </form>
     </section>
 
-    <section class="list-panel">
-      <div class="list-controls" id="list-controls">
-        <button id="sort-btn" type="button">Oldest first</button>
-        <span id="sort-status" role="status" aria-live="polite">Showing: Newest first</span>
-        <div class="filter-controls">
-          <label for="filter-input">Filter by title</label>
-          <input type="text" id="filter-input" placeholder="Search title">
+    <main id="app-main" class="layout">
+        <section class="form-panel">
+            <form id="movie-form">
+                <label for="title">Movie title</label>
+                <input type="text" id="title" placeholder="Movie title" required>
+                <label for="date">Date watched</label>
+                <input type="date" id="date" required>
+                <button type="submit">Add</button>
+                <button id="smart-add-open" type="button">Smart add</button>
+                <p id="form-message" class="form-message" hidden></p>
+            </form>
+        </section>
+
+        <section class="list-panel">
+            <div class="list-controls" id="list-controls">
+                <button id="sort-btn" type="button">Oldest first</button>
+                <span id="sort-status" role="status" aria-live="polite">Showing: Newest first</span>
+                <div class="filter-controls">
+                    <label for="filter-input">Filter by title</label>
+                    <input type="text" id="filter-input" placeholder="Search title">
+                </div>
+                <button id="clear-btn" type="button">Clear all</button>
+                <button id="export-btn" type="button">Export JSON</button>
+            </div>
+            <ul id="movie-list"></ul>
+            <p id="empty-msg" class="empty" hidden>No movies yet.</p>
+            <div class="ai-recommend">
+                <button id="ai-recommend-btn" type="button">Recommend next</button>
+                <div id="ai-recommend-results"></div>
+            </div>
+        </section>
+    </main>
+
+    <div id="smart-add-modal" class="modal-backdrop" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="smart-add-title">
+            <button id="smart-add-close" type="button" class="modal-close" aria-label="Close">×</button>
+            <h2 id="smart-add-title">Smart add</h2>
+            <p class="modal-hint">Describe your movie night and AI will fill in the title and date.</p>
+            <form id="ai-parse-form">
+                <label for="ai-note">Describe a movie night</label>
+                <input type="text" id="ai-note" placeholder="e.g. watched Dune last Saturday">
+                <button id="ai-parse-btn" type="submit">Fill from note</button>
+            </form>
         </div>
-        <button id="clear-btn" type="button">Clear all</button>
-        <button id="export-btn" type="button">Export JSON</button>
-      </div>
-      <ul id="movie-list"></ul>
-      <p id="empty-msg" class="empty" hidden>No movies yet.</p>
-      <div class="ai-recommend">
-        <button id="ai-recommend-btn" type="button">Recommend next</button>
-        <div id="ai-recommend-results"></div>
-      </div>
-    </section>
-  </main>
-
-  <div id="smart-add-modal" class="modal-backdrop" hidden>
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="smart-add-title">
-      <button id="smart-add-close" type="button" class="modal-close" aria-label="Close">×</button>
-      <h2 id="smart-add-title">Smart add</h2>
-      <p class="modal-hint">Describe your movie night and AI will fill in the title and date.</p>
-      <form id="ai-parse-form">
-        <label for="ai-note">Describe a movie night</label>
-        <input type="text" id="ai-note" placeholder="e.g. watched Dune last Saturday">
-        <button id="ai-parse-btn" type="submit">Fill from note</button>
-      </form>
     </div>
-  </div>
 
-  <p class="photo-credit">Photo by <a href="https://unsplash.com/@corina_rainer_?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Corina Rainer</a> on <a href="https://unsplash.com/photos/white-rice-on-red-tray-P2wLo_PzHjU?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Unsplash</a></p>
+    <p class="photo-credit">Photo by <a href="https://unsplash.com/@corina_rainer_?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Corina Rainer</a> on <a href="https://unsplash.com/photos/white-rice-on-red-tray-P2wLo_PzHjU?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Unsplash</a></p>
 
-  <script src="app.js"></script>
+    <script src="app.js"></script>
 </body>
+
 </html>
