@@ -1,6 +1,6 @@
 # Agentic engineering exercises
 
-Pick a task, run `/practice <prompt>`, read the test the agent writes, approve it, and let the loop finish. Verify with `npm test`, `npm run test:e2e` (with `npm run serve` running), and `git diff`. Do not commit until you are satisfied.
+Pick a task, confirm a logged ticket exists in `docs/tasks/` (or a referenced issue; log it first if missing), run `/practice <prompt>`, read the test the agent writes, approve it, and let the loop finish. Verify with `npm test`, `npm run test:e2e` (with `npm run serve` running), and `git diff`. Never commit unless explicitly asked.
 
 ## 1. Sort toggle
 
