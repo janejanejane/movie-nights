@@ -8,8 +8,10 @@ A full-stack app for tracking movies watched on Saturdays: vanilla HTML/CSS/JS f
 - `functions/api/movies.js` — D1 CRUD (`GET/POST/DELETE /api/movies`).
 - `functions/api/auth.js` — password login (`POST /api/auth`) setting an `HttpOnly`, `Secure` `mn_auth` cookie (SHA-256 of `APP_PASSWORD`).
 - `functions/api/movie.js` — OMDb proxy; reads `OMDB_API_KEY` server-side so the key never reaches the browser.
-- `functions/api/ai/parse.js` — “Smart add”: natural-language note → `{title, date}` via Workers AI.
+- `functions/api/ai/shared.js` — shared Workers AI runner; normalizes string or object model responses.
+- `functions/api/ai/parse.js` — “Smart add” parse endpoint: natural-language note → `{title, date}` via Workers AI; returns debug details on failure. (The Smart add UI auto-adds on success and clears the note.)
 - `functions/api/ai/recommend.js` — “Recommend next”: 3 picks with reasons from your watch history via Workers AI.
+- `background.jpg` — background photo by Corina Rainer on Unsplash (attribution shown in the fixed footer).
 - `migrations/0001_create_movies.sql` — D1 `movies` table.
 
 ## Setup on Cloudflare (one-time)
@@ -75,7 +77,7 @@ A full-stack app for tracking movies watched on Saturdays: vanilla HTML/CSS/JS f
 - `npm run test:e2e` — Cypress e2e (`cypress/e2e/*.cy.js`); start `npm run serve` first
 - `npm run cy:open` — interactive Cypress
 
-CI (`.github/workflows/test.yml`) runs unit + Cypress E2E on push/PR (Node 22, Chrome).
+CI (`.github/workflows/ci.yml`) runs unit + Cypress E2E on push/PR (Node 22, Chrome).
 
 ## Agentic setup
 
@@ -84,4 +86,4 @@ CI (`.github/workflows/test.yml`) runs unit + Cypress E2E on push/PR (Node 22, C
 - `/practice <prompt>` — TDD loop with test-approval gate (`.opencode/commands/practice.md`)
 - `/review` — read-only review of current changes (`.opencode/commands/review.md`)
 
-`docs/exercises.md` and `docs/tasks/TEMPLATE.md` provide small practice tasks.
+`docs/exercises.md` and `docs/tasks/TEMPLATE.md` provide small practice tasks; confirm a logged ticket in `docs/tasks/` (or a referenced issue) before fixing an issue.

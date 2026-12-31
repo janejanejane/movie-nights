@@ -76,14 +76,14 @@ test('layout uses two columns on larger pages', () => {
   const layout = getBlock('.layout');
   assert.ok(layout, '.layout block missing');
   assert.ok(hasDecl(layout, 'display', 'grid'), 'layout should be grid');
-  assert.ok(hasDecl(layout, 'grid-template-columns', '1fr 1fr'), 'layout should be two columns');
-  assert.ok(/min-height\s*:\s*calc\(100vh\s*-\s*90px\)/.test(layout), 'layout should fill viewport height for vertical centering');
+  assert.ok(hasDecl(layout, 'grid-template-columns', 'minmax(0, 1fr) minmax(0, 1fr)'), 'layout should be two shrinkable columns');
+  assert.ok(/min-height\s*:\s*calc\(100vh\s*-\s*90px\s*-\s*[\d.]+rem\)/.test(layout), 'layout should fill viewport height for vertical centering while reserving space for attribution');
 });
 
 test('layout adapts for smaller page sizes', () => {
   const media = getMediaBlock('max-width: 800px');
   assert.ok(media, 'media query for small screens missing');
-  assert.match(media, /\.layout\s*\{[\s\S]*?grid-template-columns\s*:\s*1fr\s*;/, 'small screens should use single column');
+  assert.match(media, /\.layout\s*\{[\s\S]*?grid-template-columns\s*:\s*minmax\(0,\s*1fr\)\s*;/, 'small screens should use single shrinkable column');
   assert.match(media, /\.layout\s*\{[\s\S]*?min-height\s*:\s*auto\s*;/, 'small screens should not force viewport height');
 });
 
@@ -152,9 +152,65 @@ test('page includes the exact Unsplash attribution', () => {
   );
 });
 
-test('photo attribution is positioned without adding page height', () => {
+test('form inputs can shrink to container width on small screens', () => {
+  const inputs = getBlock('#movie-form input, #ai-parse-form input, #login-form input, .filter-controls input');
+  assert.ok(inputs, 'shared input block missing');
+  assert.ok(hasDecl(inputs, 'width', '100%'), 'inputs should fill available width');
+  assert.ok(hasDecl(inputs, 'min-width', '0'), 'inputs should be allowed to shrink so date field does not overflow on mobile');
+});
+
+test('form containers can shrink so mobile date inputs do not overflow parents', () => {
+  const formPanel = getBlock('.form-panel');
+  assert.ok(formPanel, '.form-panel block missing');
+  assert.ok(hasDecl(formPanel, 'min-width', '0'), 'form panel should allow shrinking as a grid item');
+
+  const formBlock = getBlock('.form-panel form, .login-panel form');
+  assert.ok(formBlock, 'form block missing');
+  assert.ok(hasDecl(formBlock, 'min-width', '0'), 'form should allow shrinking below intrinsic input width');
+  assert.match(formBlock, /max-width\s*:\s*min\(360px,\s*100%\)\s*;/, 'form should cap width to container on small screens');
+
+  const inputs = getBlock('#movie-form input, #ai-parse-form input, #login-form input, .filter-controls input');
+  assert.ok(inputs, 'shared input block missing');
+  assert.ok(hasDecl(inputs, 'max-width', '100%'), 'inputs should not exceed their container width');
+});
+
+test('layout columns and movie form can shrink on narrow mobile screens', () => {
+  const layout = getBlock('.layout');
+  assert.ok(layout, '.layout block missing');
+  assert.match(layout, /grid-template-columns\s*:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1fr\)\s*;/, 'layout columns should allow shrinking below content min size');
+
+  const media = getMediaBlock('max-width: 800px');
+  assert.ok(media, 'media query for small screens missing');
+  assert.match(media, /grid-template-columns\s*:\s*minmax\(0,\s*1fr\)\s*;/, 'single-column layout should allow shrinking below content min size');
+
+  const movieForm = getBlock('#movie-form');
+  assert.ok(movieForm, '#movie-form block missing');
+  assert.match(movieForm, /max-width\s*:\s*min\(340px,\s*100%\)\s*;/, 'movie form should not exceed its container width on small screens');
+});
+
+test('main movie form date input does not force width that overflows on iOS', () => {
+  const dateRule = getBlock('#movie-form input[type="date"]');
+  assert.ok(dateRule, 'date input rule missing');
+  assert.ok(hasDecl(dateRule, '-webkit-appearance', 'none'), 'date input should disable native iOS appearance so it stretches to form width');
+  assert.ok(hasDecl(dateRule, 'width', 'auto'), 'date input should use automatic width');
+  assert.ok(hasDecl(dateRule, 'min-width', '0'), 'date input should be shrinkable');
+  assert.ok(hasDecl(dateRule, 'max-width', '100%'), 'date input should not exceed container');
+  assert.ok(!/(?:^|;)\s*width\s*:\s*100%\s*;/m.test(dateRule), 'date input should not force 100% width (iOS date intrinsic min-width causes overflow)');
+});
+
+test('form inputs and main date input share an explicit height', () => {
+  const formInputs = getBlock('#movie-form input, #ai-parse-form input, #login-form input');
+  assert.ok(formInputs, 'form input height block missing');
+  assert.ok(hasDecl(formInputs, 'height', '2.75rem'), 'form inputs should have an explicit 2.75rem height');
+
+  const dateRule = getBlock('#movie-form input[type="date"]');
+  assert.ok(dateRule, 'date input rule missing');
+  assert.ok(hasDecl(dateRule, 'height', '2.75rem'), 'date input should have the same explicit height as other form inputs');
+});
+
+test('photo attribution stays in flow so it does not overlay scrolling content', () => {
   const credit = getBlock('.photo-credit');
   assert.ok(credit, '.photo-credit block missing');
-  assert.ok(hasDecl(credit, 'position', 'fixed'), 'photo credit should be fixed so it does not add document height');
-  assert.ok(hasDecl(credit, 'bottom', '0.5rem'), 'photo credit should sit at the bottom of the viewport');
+  assert.notEqual((credit.match(/position\s*:\s*([^;]+);/i) || [])[1]?.trim().toLowerCase(), 'fixed', 'photo credit should not be fixed (fixed makes it overlay content while scrolling)');
+  assert.ok(/position\s*:\s*(static|relative)\s*;/i.test(credit), 'photo credit should be positioned in flow');
 });
