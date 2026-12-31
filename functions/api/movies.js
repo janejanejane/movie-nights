@@ -1,3 +1,6 @@
+const MAX_TITLE_LENGTH = 200;
+const MAX_POSTER_LENGTH = 500;
+
 async function authToken(password) {
   const data = new TextEncoder().encode(String(password));
   const hash = await crypto.subtle.digest('SHA-256', data);
@@ -29,6 +32,27 @@ function json(data, status = 200) {
   return Response.json(data, { status });
 }
 
+function cleanText(value) {
+  return String(value ?? '').replace(/\s+/g, ' ').trim();
+}
+
+function isValidDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(value + 'T00:00:00Z');
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+function isValidPoster(value) {
+  if (!value) return true;
+  if (value.length > MAX_POSTER_LENGTH) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export async function onRequest({ request, env }) {
   if (!(await isAuthorized(request, env))) {
     return json({ error: 'Unauthorized' }, 401);
@@ -45,10 +69,13 @@ export async function onRequest({ request, env }) {
 
   if (method === 'POST') {
     const body = await request.json().catch(() => ({}));
-    const title = String(body.title || '').trim();
-    const date = String(body.date || '').trim();
-    const poster = String(body.poster || '').trim();
+    const title = cleanText(body.title);
+    const date = cleanText(body.date);
+    const poster = cleanText(body.poster);
     if (!title || !date) return json({ error: 'title and date required' }, 400);
+    if (title.length > MAX_TITLE_LENGTH) return json({ error: 'title too long' }, 400);
+    if (!isValidDate(date)) return json({ error: 'invalid date' }, 400);
+    if (!isValidPoster(poster)) return json({ error: 'invalid poster' }, 400);
     const result = await env.DB.prepare(
       'INSERT INTO movies (title, date, poster) VALUES (?, ?, ?)'
     ).bind(title, date, poster).run();

@@ -229,7 +229,7 @@ test('smart-add close button hides modal and clears note', async () => {
   assert.equal(elements['title'].value, '');
 });
 
-test('smart-add shows error details when parse fails', async () => {
+test('smart-add shows safe parse error when parse fails (no raw leak)', async () => {
   const { context, elements } = setupContext([], {
     aiParse: { error: 'Could not parse title', details: 'raw: {"date":"2026-10-07"}' }
   });
@@ -242,8 +242,8 @@ test('smart-add shows error details when parse fails', async () => {
   await flush();
   const msg = elements['form-message'];
   assert.equal(msg.hidden, false);
-  assert.match(msg.textContent, /Could not parse title/);
-  assert.match(msg.textContent, /raw: \{"date":"2026-10-07"\}/);
+  assert.equal(msg.textContent, 'Could not parse title');
+  assert.doesNotMatch(msg.textContent, /raw:|stack|\{/);
 });
 
 test('paginates the movie list to at most 3 items per page', async () => {

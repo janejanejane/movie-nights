@@ -78,3 +78,38 @@ test('main POST /api/movies requires auth (write protected)', async () => {
   });
   assert.equal(res.status, 401);
 });
+
+test('POST /api/movies rejects invalid date format', async () => {
+  const { onRequest } = await import('../functions/api/movies.js');
+  const db = mockDb([]);
+  const env = { DB: db, DEMO_MODE: 'true' };
+  const res = await onRequest({
+    request: new Request('https://demo.example.com/api/movies', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'Inception', date: 'not-a-date', poster: '' })
+    }), env
+  });
+  assert.equal(res.status, 400);
+  assert.equal(db.rows.length, 0);
+});
+
+test('POST /api/movies rejects oversized title and poster URL', async () => {
+  const { onRequest } = await import('../functions/api/movies.js');
+  const db = mockDb([]);
+  const env = { DB: db, DEMO_MODE: 'true' };
+  const longTitle = await onRequest({
+    request: new Request('https://demo.example.com/api/movies', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'x'.repeat(201), date: '2026-11-07', poster: '' })
+    }), env
+  });
+  assert.equal(longTitle.status, 400);
+  const badPoster = await onRequest({
+    request: new Request('https://demo.example.com/api/movies', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'Ok', date: '2026-11-07', poster: 'javascript:alert(1)' })
+    }), env
+  });
+  assert.equal(badPoster.status, 400);
+  assert.equal(db.rows.length, 0);
+});

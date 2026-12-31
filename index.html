@@ -21,7 +21,7 @@
     <section id="login-panel" class="login-panel" hidden>
         <form id="login-form">
             <label for="login-password">Password</label>
-            <input type="password" id="login-password" required>
+            <input type="password" id="login-password" required maxlength="200">
             <button type="submit">Unlock</button>
             <p id="login-message" class="form-message" hidden></p>
         </form>
@@ -31,7 +31,7 @@
         <section class="form-panel">
             <form id="movie-form">
                 <label for="title">Movie title</label>
-                <input type="text" id="title" placeholder="Movie title" required>
+                <input type="text" id="title" placeholder="Movie title" required maxlength="200">
                 <label for="date">Date watched</label>
                 <input type="date" id="date" required>
                 <button type="submit">Add</button>
@@ -46,7 +46,7 @@
                 <span id="sort-status" role="status" aria-live="polite">Showing: Newest first</span>
                 <div class="filter-controls">
                     <label for="filter-input">Filter by title</label>
-                    <input type="text" id="filter-input" placeholder="Search title">
+                    <input type="text" id="filter-input" placeholder="Search title" maxlength="200">
                 </div>
                 <button id="clear-btn" type="button">Clear all</button>
                 <button id="export-btn" type="button">Export JSON</button>
@@ -72,7 +72,7 @@
             <p class="modal-hint">Describe your movie night and AI will fill in the title and date.</p>
             <form id="ai-parse-form">
                 <label for="ai-note">Describe a movie night</label>
-                <input type="text" id="ai-note" placeholder="e.g. watched Dune last Saturday">
+                <input type="text" id="ai-note" placeholder="e.g. watched Dune last Saturday" maxlength="500">
                 <button id="ai-parse-btn" type="submit">Fill from note</button>
             </form>
         </div>
