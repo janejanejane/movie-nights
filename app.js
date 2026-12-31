@@ -15,10 +15,17 @@ const sortStatus = document.getElementById("sort-status");
 const filterInput = document.getElementById("filter-input");
 const formMessage = document.getElementById("form-message");
 const clearBtn = document.getElementById("clear-btn");
+const pagination = document.getElementById("pagination");
+const pagePrev = document.getElementById("page-prev");
+const pageStatus = document.getElementById("page-status");
+const pageNext = document.getElementById("page-next");
 
+const PAGE_SIZE = 3;
 let movies = [];
 let newestFirst = true;
 let titleFilter = "";
+let currentPage = 1;
+let totalPages = 1;
 let useApi = false;
 let authRequired = false;
 
@@ -184,6 +191,7 @@ async function addMovie(title, date) {
     } catch (_) {}
   }
   movies.push(movie);
+  currentPage = 1;
   saveMovies();
   render();
   form.reset();
@@ -194,6 +202,9 @@ async function addMovie(title, date) {
 
 function render() {
   const visible = filterMoviesByTitle(orderMovies(movies, newestFirst), titleFilter);
+  totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  currentPage = Math.min(Math.max(1, currentPage), totalPages);
+  const pageItems = visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   list.innerHTML = "";
   exportBtn.hidden = movies.length === 0;
   listControls.hidden = movies.length === 0;
@@ -202,8 +213,12 @@ function render() {
   emptyMsg.textContent = movies.length === 0 ? "No movies yet." : "No movies match your filter.";
   sortBtn.textContent = newestFirst ? "Oldest first" : "Newest first";
   sortStatus.textContent = newestFirst ? "Showing: Newest first" : "Showing: Oldest first";
+  pagination.hidden = totalPages <= 1;
+  pageStatus.textContent = `Page ${currentPage} of ${totalPages}`;
+  pagePrev.disabled = currentPage <= 1;
+  pageNext.disabled = currentPage >= totalPages;
 
-  for (const movie of visible) {
+  for (const movie of pageItems) {
     const li = document.createElement("li");
     li.className = "movie-item";
 
@@ -262,6 +277,7 @@ form.addEventListener("submit", async (e) => {
 
 filterInput.addEventListener("input", (e) => {
   titleFilter = e.target.value;
+  currentPage = 1;
   render();
 });
 
@@ -273,13 +289,29 @@ clearBtn.addEventListener("click", async () => {
     ));
   }
   movies = [];
+  currentPage = 1;
   saveMovies();
   render();
 });
 
 sortBtn.addEventListener("click", () => {
   newestFirst = !newestFirst;
+  currentPage = 1;
   render();
+});
+
+pagePrev.addEventListener("click", () => {
+  if (currentPage > 1) {
+    currentPage -= 1;
+    render();
+  }
+});
+
+pageNext.addEventListener("click", () => {
+  if (currentPage < totalPages) {
+    currentPage += 1;
+    render();
+  }
 });
 
 exportBtn.addEventListener("click", () => {

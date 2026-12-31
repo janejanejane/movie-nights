@@ -324,6 +324,29 @@ button:active { transform: translateY(0); }
   filter: none;
 }
 
+.pagination {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
+  box-shadow: none;
+}
+
+#page-status {
+  color: var(--muted);
+  font-size: 0.9rem;
+  min-width: 6rem;
+  text-align: center;
+}
+
 .empty {
   position: absolute;
   top: 50%;

@@ -45,6 +45,10 @@ function setupContext(moviesJson = [], options = {}) {
     'filter-input': createElement('input'),
     'form-message': createElement('p'),
     'clear-btn': createElement('button'),
+    'pagination': createElement('div'),
+    'page-prev': createElement('button'),
+    'page-status': createElement('span'),
+    'page-next': createElement('button'),
     'title': Object.assign(createElement('input'), { value: '' }),
     'date': Object.assign(createElement('input'), { value: '' })
   };
@@ -240,6 +244,37 @@ test('smart-add shows error details when parse fails', async () => {
   assert.equal(msg.hidden, false);
   assert.match(msg.textContent, /Could not parse title/);
   assert.match(msg.textContent, /raw: \{"date":"2026-10-07"\}/);
+});
+
+test('paginates the movie list to at most 3 items per page', async () => {
+  const { context, elements } = setupContext([
+    { title: 'Movie 1', date: '2026-10-01' },
+    { title: 'Movie 2', date: '2026-10-02' },
+    { title: 'Movie 3', date: '2026-10-03' },
+    { title: 'Movie 4', date: '2026-10-04' }
+  ]);
+  runApp(context);
+  await flush();
+
+  const titles = () => elements['movie-list'].children.map((li) => {
+    const info = li.children.find(c => c.className === 'movie-info');
+    return info.children.find(c => c.className === 'movie-text').children.find(c => c.className === 'movie-title').textContent;
+  });
+
+  assert.deepEqual(titles(), ['Movie 4', 'Movie 3', 'Movie 2'], 'first page shows the 3 newest movies');
+  assert.equal(elements['page-status'].textContent, 'Page 1 of 2');
+  assert.equal(elements['page-prev'].disabled, true);
+  assert.equal(elements['page-next'].disabled, false);
+
+  elements['page-next'].click();
+  assert.deepEqual(titles(), ['Movie 1'], 'second page shows the remaining movie');
+  assert.equal(elements['page-status'].textContent, 'Page 2 of 2');
+  assert.equal(elements['page-prev'].disabled, false);
+  assert.equal(elements['page-next'].disabled, true);
+
+  elements['page-prev'].click();
+  assert.deepEqual(titles(), ['Movie 4', 'Movie 3', 'Movie 2'], 'returning to first page restores the 3 newest movies');
+  assert.equal(elements['page-status'].textContent, 'Page 1 of 2');
 });
 
 test('recommend button renders picks from /api/ai/recommend', async () => {
